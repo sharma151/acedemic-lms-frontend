@@ -62,7 +62,6 @@ export function LoginForm() {
             queryFn: getAuthMe,
             staleTime: 5 * 60 * 1000,
           });
-          console.log("Fetched user profile during login:", meData);
           
           if (meData?.data) {
             userProfile = meData.data;
@@ -103,7 +102,6 @@ export function LoginForm() {
   });
 
   const onSubmit = (data: LoginFormData) => {
-    console.log("Form submitted! Calling API...", data);
     login(data);
   };
 

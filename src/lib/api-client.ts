@@ -4,6 +4,17 @@ import { getSessionState } from "./session";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8888/api/v1";
 
+/**
+ * Unwraps the standard backend response envelope `{ success, statusCode, message, data }`.
+ */
+export function unwrapApiResponse<T>(res: { data: any }): T {
+  const body = res?.data;
+  if (body && typeof body === "object" && "data" in body) {
+    return body.data as T;
+  }
+  return body as T;
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {

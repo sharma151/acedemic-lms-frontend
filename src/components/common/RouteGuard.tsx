@@ -6,7 +6,7 @@ import { useSession } from "@/lib/session";
 import { useAppAbility } from "@/components/providers/AbilityProvider";
 import { tenantNavigation } from "@/components/layout/navigation";
 import { canAccessAbility, type RequiredAbility } from "@/lib/ability";
-import { Role } from "@/configs/constants";
+import { isSuperAdminRole } from "@/configs/constants";
 
 const EXTRA_ROUTE_ABILITIES: Array<{
   prefix: string;
@@ -37,14 +37,7 @@ export function RouteGuard({
 
   const isAuthorized = useMemo(() => {
     if (isInitializing || !user) return true;
-    if (portalRole === "superadmin") return true;
-
-    const rawRole = (user.role || "").toLowerCase();
-    if (
-      user.role === Role.SUPER_ADMIN ||
-      rawRole === "super-admin" ||
-      rawRole === "superadmin"
-    ) {
+    if (portalRole === "superadmin" || isSuperAdminRole(user.role)) {
       return true;
     }
 

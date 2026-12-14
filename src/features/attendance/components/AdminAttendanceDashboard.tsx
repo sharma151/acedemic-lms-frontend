@@ -34,14 +34,11 @@ import {
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
 import { useSession } from "@/lib/session";
-import { Role } from "@/configs/constants";
+import { isSuperAdminRole } from "@/configs/constants";
 
 export const AdminAttendanceDashboard: React.FC = () => {
   const { user } = useSession();
-  const isSuperAdmin =
-    user?.role === Role.SUPER_ADMIN ||
-    user?.role?.toLowerCase() === "super-admin" ||
-    !user?.tenantId;
+  const isSuperAdmin = isSuperAdminRole(user?.role) || !user?.tenantId;
 
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>("ALL");
   const [searchStudentQuery, setSearchStudentQuery] = useState<string>("");

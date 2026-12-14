@@ -3,8 +3,6 @@
 import React, { useState, useMemo } from "react";
 import {
   Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
   Search,
   Users,
   Lock,
@@ -13,13 +11,6 @@ import {
   FileText,
   Save,
 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -37,8 +28,8 @@ import {
 } from "../api";
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
-import { useSession } from "@/lib/session";
-import type { AssignedClassInfo } from "@/features/auth/api/auth";
+import { ClassRegisterFilterBar } from "./ClassRegisterFilterBar";
+import { useAssignedClasses } from "@/hooks/use-assigned-classes";
 
 // Avatar colors matching modern UI design tokens
 const AVATAR_COLORS = [
@@ -66,20 +57,7 @@ export const ClassRegisterView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
 
-  const user = useSession((s) => s.user);
-
-  const meAssignedClasses = useMemo<AssignedClassInfo[]>(() => {
-    const list: AssignedClassInfo[] = [];
-    if (Array.isArray(user?.assignedClasses)) {
-      list.push(...user.assignedClasses);
-    }
-    if (user?.assignedClass) {
-      if (!list.some((c) => c.id === user.assignedClass?.id)) {
-        list.push(user.assignedClass);
-      }
-    }
-    return list;
-  }, [user?.assignedClasses, user?.assignedClass]);
+  const meAssignedClasses = useAssignedClasses();
 
   const hasMeAssignedClasses = meAssignedClasses.length > 0;
 
@@ -350,113 +328,20 @@ export const ClassRegisterView: React.FC = () => {
         <TabsContent value="register" className="space-y-6 mt-0">
 
       {/* Cascading Filter Box */}
-      <div className="bg-card rounded-xl p-5 border border-border/80 shadow-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Date Selector */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Date
-            </label>
-            <div className="flex items-center gap-1.5 bg-background border border-input rounded-xl px-2 py-1">
-              <button
-                type="button"
-                onClick={() => {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() - 1);
-                  setSelectedDate(d.toISOString().split("T")[0]);
-                }}
-                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs font-medium text-foreground w-full focus:outline-none text-center cursor-pointer"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() + 1);
-                  setSelectedDate(d.toISOString().split("T")[0]);
-                }}
-                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Class Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Class
-            </label>
-            <Select
-              value={selectedClassId}
-              onValueChange={handleClassChange}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder={isLoadingFilters ? "Loading classes..." : "Select Class"} />
-              </SelectTrigger>
-              <SelectContent>
-                {effectiveClasses.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id} className="text-xs">
-                    {cls.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Section Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Section
-            </label>
-            <Select
-              value={selectedSectionId}
-              onValueChange={setSelectedSectionId}
-              disabled={availableSections.length === 0}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder={availableSections.length === 0 ? "No sections" : "Select Section"} />
-              </SelectTrigger>
-              <SelectContent>
-                {availableSections.map((sec) => (
-                  <SelectItem key={sec.id} value={sec.id} className="text-xs">
-                    {sec.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Period Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Period / Session
-            </label>
-            <Select
-              value={selectedPeriodId}
-              onValueChange={setSelectedPeriodId}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder="Select Period" />
-              </SelectTrigger>
-              <SelectContent>
-                {filterOptions.periods.map((p) => (
-                  <SelectItem key={p.id} value={p.id} className="text-xs">
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
+      <ClassRegisterFilterBar
+        selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
+        selectedClassId={selectedClassId}
+        onClassChange={handleClassChange}
+        selectedSectionId={selectedSectionId}
+        onSectionChange={setSelectedSectionId}
+        selectedPeriodId={selectedPeriodId}
+        onPeriodChange={setSelectedPeriodId}
+        classes={effectiveClasses}
+        availableSections={availableSections}
+        periods={filterOptions.periods}
+        isLoadingFilters={isLoadingFilters}
+      />
 
       {/* Roster Controls: Search + Filter Pills + Quick Actions */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">

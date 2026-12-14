@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { useGetProfile } from "../api/get-profile";
 import { useFormatDate } from "@/hooks/use-format-date";
+import { getAssignedClasses } from "@/lib/session";
 import {
   Card,
   CardContent,
@@ -28,7 +29,6 @@ import {
 } from "lucide-react";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
-import { AssignedClassInfo } from "@/features/auth/api/auth";
 
 export function ProfileTemplate() {
   const { data: profileResponse, isLoading, isError } = useGetProfile();
@@ -36,21 +36,7 @@ export function ProfileTemplate() {
   const [avatarError, setAvatarError] = useState(false);
 
   const profile = profileResponse?.data;
-
-  const assignedClassList = useMemo<AssignedClassInfo[]>(() => {
-    if (!profile) return [];
-    const list: AssignedClassInfo[] = [];
-    if (Array.isArray(profile.assignedClasses)) {
-      list.push(...profile.assignedClasses);
-    }
-    if (profile.assignedClass) {
-      const exists = list.some((c) => c.id === profile.assignedClass?.id);
-      if (!exists) {
-        list.push(profile.assignedClass);
-      }
-    }
-    return list;
-  }, [profile]);
+  const assignedClassList = getAssignedClasses(profile);
 
   if (isLoading) {
     return (

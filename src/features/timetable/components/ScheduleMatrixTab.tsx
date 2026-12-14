@@ -6,24 +6,22 @@ import { useGetClassSections } from "@/features/academics/api/classes";
 import { Loader2, Plus, Edit2, UserCog, Trash2, MoreVertical } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AssignSlotDialog } from "./AssignSlotDialog";
 import { AssignSubstituteDialog } from "./AssignSubstituteDialog";
+import { ScheduleFilterBar } from "./ScheduleFilterBar";
 import { TimetableSlot, Period, WorkingDay } from "../types";
 import useFilterSearch from "@/hooks/use-filter-search";
 import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
-import { useSession } from "@/lib/session";
+import { useAssignedClasses } from "@/hooks/use-assigned-classes";
 
 interface ScheduleMatrixTabProps {
   configurationId?: string;
 }
 
 export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) => {
-  const user = useSession((s) => s.user);
   const ability = useAppAbility();
   const canReadConfig = ability.can("read", "TimetableConfiguration");
   const canReadClasses = ability.can("read", "Class");
@@ -33,18 +31,7 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
   const canManageSlots = canUpdateSlot || canDeleteSlot;
 
   // Assigned classes from /auth/me (Student: assignedClass, Teacher: assignedClasses)
-  const meAssignedClasses = useMemo(() => {
-    const list: Array<{ id: string; name: string; section?: string | null }> = [];
-    if (Array.isArray(user?.assignedClasses)) {
-      list.push(...user.assignedClasses);
-    }
-    if (user?.assignedClass) {
-      if (!list.some((c) => c.id === user.assignedClass?.id)) {
-        list.push(user.assignedClass);
-      }
-    }
-    return list;
-  }, [user?.assignedClasses, user?.assignedClass]);
+  const meAssignedClasses = useAssignedClasses();
 
   const hasMeAssignedClasses = meAssignedClasses.length > 0;
   const isSingleAssignedClass = meAssignedClasses.length === 1;
@@ -195,61 +182,21 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
 
   return (
     <div className="mt-4 space-y-4 pb-4 w-full min-w-0">
-      <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
-        {showClassSectionDropdowns && (
-          <>
-            <div className=" items-center gap-3">
-              <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Class:</span>
-              <Select 
-                value={effectiveClassName || ""} 
-                onValueChange={(val) => {
-                  setSelectedClassName(val);
-                  setSelectedSectionId("");
-                }}
-                disabled={isSingleAssignedClass}
-              >
-                <SelectTrigger className="w-full sm:w-48 bg-white">
-                  <SelectValue placeholder="Select a class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {uniqueClassNames.map((name) => (
-                    <SelectItem key={name} value={name}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className=" items-center gap-3">
-              <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Section:</span>
-              <Select 
-                value={effectiveSectionId} 
-                onValueChange={setSelectedSectionId}
-                disabled={isSingleAssignedClass || !effectiveClassName}
-              >
-                <SelectTrigger className="w-full sm:w-48 bg-white">
-                  <SelectValue placeholder="Select a section" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableSections.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.id}>
-                      {cls.section || "N/A"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </>
-        )}
-
-        <div className=" items-center gap-3">
-          <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Teacher:</span>
-          {renderTeacherSearch()}
-        </div>
-
-        {isLoadingMatrix && <Loader2 className="h-4 w-4 animate-spin text-slate-400 ml-auto" />}
-      </div>
+      <ScheduleFilterBar
+        showClassSectionDropdowns={showClassSectionDropdowns}
+        isSingleAssignedClass={isSingleAssignedClass}
+        effectiveClassName={effectiveClassName}
+        effectiveSectionId={effectiveSectionId}
+        uniqueClassNames={uniqueClassNames}
+        availableSections={availableSections}
+        onClassNameChange={(val) => {
+          setSelectedClassName(val);
+          setSelectedSectionId("");
+        }}
+        onSectionIdChange={setSelectedSectionId}
+        renderTeacherSearch={renderTeacherSearch}
+        isLoadingMatrix={isLoadingMatrix}
+      />
 
       {showClassSectionDropdowns && !isSingleAssignedClass && !effectiveSectionId && !debouncedTeacherName ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center mt-4">

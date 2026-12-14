@@ -98,3 +98,20 @@ export const useSession = create<SessionState>()((set) => ({
 }));
 
 export const getSessionState = () => useSession.getState();
+
+/**
+ * Merges and deduplicates `assignedClasses` and `assignedClass` from `/auth/me`.
+ */
+export function getAssignedClasses(
+  user?: Pick<User, "assignedClass" | "assignedClasses"> | null,
+): AssignedClassInfo[] {
+  if (!user) return [];
+  const list: AssignedClassInfo[] = [];
+  if (Array.isArray(user.assignedClasses)) {
+    list.push(...user.assignedClasses);
+  }
+  if (user.assignedClass && !list.some((c) => c.id === user.assignedClass?.id)) {
+    list.push(user.assignedClass);
+  }
+  return list;
+}

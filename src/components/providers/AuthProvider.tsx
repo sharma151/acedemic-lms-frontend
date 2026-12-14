@@ -35,11 +35,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           clearSession();
           initialize(null); // Just to clear initializing state
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           clearSession();
           initialize(null);
-          console.log("Error during auth initialization:", error);
         }
       }
     };

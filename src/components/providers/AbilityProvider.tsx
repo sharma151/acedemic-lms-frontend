@@ -8,7 +8,7 @@ import {
 } from "@casl/react";
 import { useSession } from "@/lib/session";
 import { AppAbility, createAppAbility } from "@/lib/ability";
-import { Role } from "@/configs/constants";
+import { isSuperAdminRole } from "@/configs/constants";
 
 export { Can };
 
@@ -24,10 +24,7 @@ export function AbilityProvider({ children }: { children: React.ReactNode }) {
       return createAppAbility(user.rules);
     }
 
-    if (
-      user?.role === Role.SUPER_ADMIN ||
-      user?.role?.toLowerCase() === "super-admin"
-    ) {
+    if (isSuperAdminRole(user?.role)) {
       return createAppAbility([{ action: "manage", subject: "all" }]);
     }
 

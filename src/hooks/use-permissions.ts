@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/lib/session";
-import { Role } from "@/configs/constants";
+import { isSuperAdminRole, isInstitutionAdminRole } from "@/configs/constants";
 import { useAppAbility } from "@/components/providers/AbilityProvider";
 
 export function usePermissions() {
@@ -10,25 +10,15 @@ export function usePermissions() {
   const isInitializing = useSession((state) => state.isInitializing);
   const ability = useAppAbility();
 
-  const isSuperAdmin = useMemo(() => {
-    const rawRole = (user?.role || "").toLowerCase();
-    return (
-      user?.role === Role.SUPER_ADMIN ||
-      rawRole === "super-admin" ||
-      rawRole === "superadmin" ||
-      rawRole === "super admin"
-    );
-  }, [user?.role]);
+  const isSuperAdmin = useMemo(
+    () => isSuperAdminRole(user?.role),
+    [user?.role],
+  );
 
-  const isInstitutionAdmin = useMemo(() => {
-    const rawRole = (user?.role || "").toLowerCase();
-    return (
-      user?.role === Role.INSTITUTION_ADMIN ||
-      rawRole === "institution admin" ||
-      rawRole === "institution-admin" ||
-      rawRole === "admin"
-    );
-  }, [user?.role]);
+  const isInstitutionAdmin = useMemo(
+    () => isInstitutionAdminRole(user?.role),
+    [user?.role],
+  );
 
   /**
    * Check if user has a specific CASL ability or permission string.

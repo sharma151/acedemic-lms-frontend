@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, unwrapApiResponse } from "@/lib/api-client";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
 import {
@@ -11,17 +11,6 @@ import {
   AssignPermissionsPayload,
   RolePermissionsResponse,
 } from "../types";
-
-/**
- * Normalizes backend response to extract entity array or item.
- */
-function unwrapResponse<T>(res: { data: any }): T {
-  const body = res.data;
-  if (body && typeof body === "object" && "data" in body) {
-    return body.data as T;
-  }
-  return body as T;
-}
 
 // 1. List all roles for the tenant
 // GET /api/v1/roles
@@ -57,14 +46,14 @@ export const getRoles = async (
 // GET /api/v1/roles/{id}
 export const getRoleById = async (id: string): Promise<Role> => {
   const response = await apiClient.get<any>(`/roles/${id}`);
-  return unwrapResponse<Role>(response);
+  return unwrapApiResponse<Role>(response);
 };
 
 // 3. Create a new custom role
 // POST /api/v1/roles
 export const createRoleApi = async (data: CreateRolePayload): Promise<Role> => {
   const response = await apiClient.post<any>("/roles", data);
-  return unwrapResponse<Role>(response);
+  return unwrapApiResponse<Role>(response);
 };
 
 // 4. Update a role
@@ -77,7 +66,7 @@ export const updateRoleApi = async ({
   data: UpdateRolePayload;
 }): Promise<Role> => {
   const response = await apiClient.patch<any>(`/roles/${id}`, data);
-  return unwrapResponse<Role>(response);
+  return unwrapApiResponse<Role>(response);
 };
 
 // 5. Delete a role
@@ -93,7 +82,7 @@ export const getRolePermissions = async (
   id: string,
 ): Promise<{ permissions: string[]; raw?: any }> => {
   const response = await apiClient.get<any>(`/roles/${id}/permissions`);
-  const data = unwrapResponse<any>(response);
+  const data = unwrapApiResponse<any>(response);
 
   let permissionCodes: string[] = [];
 

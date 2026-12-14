@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Role } from "@/configs/constants";
+import { Role, isSuperAdminRole, isInstitutionAdminRole } from "@/configs/constants";
 import { Button } from "@/components/ui/button";
 import { StatCards } from "./StatCards";
 import { EnrollmentChart } from "./EnrollmentChart";
@@ -27,15 +27,12 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
 
   // Determine user permissions and roles
   const { isTeacher, isStudent, isSuperAdmin, isInstitutionAdmin, hasPermission, badgeText, headerTitle } = useMemo(() => {
-    const rawRole = (meUser?.role || role || "").toLowerCase();
+    const effectiveRole = meUser?.role || role || "";
+    const rawRole = effectiveRole.toLowerCase();
     const teacher = rawRole.includes("teacher");
     const student = rawRole.includes("student") || rawRole.includes("parent");
-    const superAdmin =
-      role === Role.SUPER_ADMIN ||
-      rawRole === "super admin" ||
-      rawRole === "super-admin" ||
-      rawRole === "superadmin";
-    const instAdmin = rawRole.includes("admin") && !superAdmin;
+    const superAdmin = isSuperAdminRole(role) || isSuperAdminRole(meUser?.role);
+    const instAdmin = isInstitutionAdminRole(effectiveRole);
 
     // Students and teachers do not have permission for the administrative dashboard APIs
     const allowed = (superAdmin || instAdmin) && !teacher && !student;
