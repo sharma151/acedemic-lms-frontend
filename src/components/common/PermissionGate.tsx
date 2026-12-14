@@ -4,6 +4,8 @@ import { ReactNode } from "react";
 import { usePermissions } from "@/hooks/use-permissions";
 
 interface PermissionGateProps {
+  action?: string;
+  subject?: string;
   permission?: string;
   permissions?: string[];
   requireAll?: boolean;
@@ -12,6 +14,8 @@ interface PermissionGateProps {
 }
 
 export function PermissionGate({
+  action,
+  subject,
   permission,
   permissions,
   requireAll = false,
@@ -22,7 +26,9 @@ export function PermissionGate({
 
   let hasAccess = false;
 
-  if (permissions && permissions.length > 0) {
+  if (action && subject) {
+    hasAccess = can(action, subject);
+  } else if (permissions && permissions.length > 0) {
     hasAccess = requireAll ? canAll(permissions) : canAny(permissions);
   } else if (permission) {
     hasAccess = can(permission);

@@ -32,15 +32,20 @@ import { useSession } from "@/lib/session";
 import { useQuery } from "@tanstack/react-query";
 import { getTenantById } from "@/features/tenants/api/tenants";
 import { QUERY_KEYS } from "@/configs/querykey";
+import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
 
 export const SubjectsTab = () => {
   const tenantId = useSession((s) => s.tenantId);
+  const ability = useAppAbility();
+  const canReadClasses = ability.can("read", "Class");
+  const canManageSubjects =
+    ability.can("create", "Subject") || ability.can("update", "Subject");
 
-  // Fetch tenant data to get teachers list
+  // Fetch tenant data to get teachers list (only when user can assign teachers)
   const { data: tenantResponse } = useQuery({
     queryKey: [QUERY_KEYS.TENANT_DETAILS, tenantId],
     queryFn: () => getTenantById(tenantId!),
-    enabled: !!tenantId,
+    enabled: !!tenantId && canManageSubjects,
   });
   const searchParams = useSearchParams();
   const { setQueryParams } = useQueryParam("");
@@ -85,7 +90,7 @@ export const SubjectsTab = () => {
   const metadata = subjectsResponse?.metadata;
 
   const { data: classesResponse, isLoading: isLoadingClasses } =
-    useGetClassSections();
+    useGetClassSections(undefined, { enabled: canReadClasses });
   const classes: ClassSection[] = useMemo(
     () => classesResponse?.data || [],
     [classesResponse?.data],
@@ -187,42 +192,56 @@ export const SubjectsTab = () => {
           <span className="text-muted-foreground">—</span>
         ),
     },
-    {
-      header: "Actions",
-      className: "w-16 text-right",
-      cell: (sub) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className="h-8 w-8 p-0"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4 rotate-90" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={() => handleEdit(sub)}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setAssignTeacherSubject(sub)}>
-              <UserCog className="mr-2 h-4 w-4" />
-              Assign Teacher
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onClick={() => setDeletingSubject(sub)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
-    },
+    ...(useAppAbility().can("update", "Subject") ||
+    useAppAbility().can("delete", "Subject")
+      ? [
+          {
+            header: "Actions",
+            className: "w-16 text-right",
+            cell: (sub: Subject) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="h-8 w-8 p-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="sr-only">Open menu</span>
+                    <MoreHorizontal className="h-4 w-4 rotate-90" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Can I="update" a="Subject">
+                    <DropdownMenuItem onClick={() => handleEdit(sub)}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setAssignTeacherSubject(sub)}
+                    >
+                      <UserCog className="mr-2 h-4 w-4" />
+                      Assign Teacher
+                    </DropdownMenuItem>
+                  </Can>
+                  <Can I="delete" a="Subject">
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => setDeletingSubject(sub)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  </Can>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -235,10 +254,12 @@ export const SubjectsTab = () => {
             Manage subjects, their class assignments, and assigned teachers.
           </p>
         </div>
-        <Button onClick={handleAdd}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Subject
-        </Button>
+        <Can I="create" a="Subject">
+          <Button onClick={handleAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Subject
+          </Button>
+        </Can>
       </div>
 
       {/* Filters */}

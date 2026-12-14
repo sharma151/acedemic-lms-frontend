@@ -14,6 +14,7 @@ import {
 import {
   MoreHorizontal,
   KeyRound,
+  Eye,
   Pencil,
   Trash2,
   ShieldAlert,
@@ -129,18 +130,27 @@ export function RolesTable({
                 onClick={() => onManagePermissions(role)}
                 className="cursor-pointer"
               >
-                <KeyRound className="mr-2 h-4 w-4 text-primary" />
-                Permissions
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onEdit(role)}
-                className="cursor-pointer"
-              >
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit Details
+                {role.isSystem ? (
+                  <>
+                    <Eye className="mr-2 h-4 w-4 text-primary" />
+                    View Permissions
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="mr-2 h-4 w-4 text-primary" />
+                    Permissions
+                  </>
+                )}
               </DropdownMenuItem>
               {!role.isSystem && (
                 <>
+                  <DropdownMenuItem
+                    onClick={() => onEdit(role)}
+                    className="cursor-pointer"
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit Details
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => onDelete(role)}

@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NextTopLoader from "nextjs-toploader";
 
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { AbilityProvider } from "@/components/providers/AbilityProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,12 +36,14 @@ export default function RootLayout({
         <NextTopLoader color="#4f46e5" showSpinner={false} />
         <QueryProvider>
           <AuthProvider>
-            <TenantThemeProvider>
-              <TooltipProvider>
-                {children}
-                <Toaster richColors position="top-right" closeButton />
-              </TooltipProvider>
-            </TenantThemeProvider>
+            <AbilityProvider>
+              <TenantThemeProvider>
+                <TooltipProvider>
+                  {children}
+                  <Toaster richColors position="top-right" closeButton />
+                </TooltipProvider>
+              </TenantThemeProvider>
+            </AbilityProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

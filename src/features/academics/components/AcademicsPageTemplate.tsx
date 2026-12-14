@@ -1,19 +1,35 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AcademicYearsTab } from "./AcademicYearsTab";
 import { ClassesTab } from "./ClassesTab";
 import { SubjectsTab } from "./SubjectsTab";
 import { useSearchParams } from "next/navigation";
+import { useAppAbility } from "@/components/providers/AbilityProvider";
 
 export const AcademicsPageTemplate = () => {
+  const ability = useAppAbility();
+  const canReadYears = ability.can("read", "AcademicYear");
+  const canReadClasses = ability.can("read", "Class");
+  const canReadSubjects = ability.can("read", "Subject");
+
+  const availableTabs = useMemo(() => {
+    const tabs: Array<{ value: string; label: string }> = [];
+    if (canReadYears) tabs.push({ value: "years", label: "Academic Years" });
+    if (canReadClasses) tabs.push({ value: "classes", label: "Classes & Sections" });
+    if (canReadSubjects) tabs.push({ value: "subjects", label: "Subjects" });
+    return tabs;
+  }, [canReadYears, canReadClasses, canReadSubjects]);
+
+  const defaultTab = availableTabs[0]?.value || "subjects";
   const searchParams = useSearchParams();
-  const tabFromUrl = searchParams.get("tab") || "years";
+  const urlTab = searchParams.get("tab");
+  const tabFromUrl =
+    urlTab && availableTabs.some((t) => t.value === urlTab) ? urlTab : defaultTab;
+
   const [currentTab, setCurrentTab] = useState(tabFromUrl);
   const [prevTabFromUrl, setPrevTabFromUrl] = useState(tabFromUrl);
 
-  // Sync state during render if URL changes externally (e.g., browser back button)
-  // This is the recommended pattern in React to avoid useEffect cascading renders.
   if (tabFromUrl !== prevTabFromUrl) {
     setPrevTabFromUrl(tabFromUrl);
     setCurrentTab(tabFromUrl);
@@ -40,19 +56,27 @@ export const AcademicsPageTemplate = () => {
         className="space-y-4"
       >
         <TabsList className="bg-slate-100 border border-slate-200">
-          <TabsTrigger value="years">Academic Years</TabsTrigger>
-          <TabsTrigger value="classes">Classes &amp; Sections</TabsTrigger>
-          <TabsTrigger value="subjects">Subjects</TabsTrigger>
+          {availableTabs.map((tab) => (
+            <TabsTrigger key={tab.value} value={tab.value}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <TabsContent value="years" className="space-y-4">
-          <AcademicYearsTab />
-        </TabsContent>
-        <TabsContent value="classes" className="space-y-4">
-          <ClassesTab />
-        </TabsContent>
-        <TabsContent value="subjects" className="space-y-4">
-          <SubjectsTab />
-        </TabsContent>
+        {canReadYears && (
+          <TabsContent value="years" className="space-y-4">
+            <AcademicYearsTab />
+          </TabsContent>
+        )}
+        {canReadClasses && (
+          <TabsContent value="classes" className="space-y-4">
+            <ClassesTab />
+          </TabsContent>
+        )}
+        {canReadSubjects && (
+          <TabsContent value="subjects" className="space-y-4">
+            <SubjectsTab />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

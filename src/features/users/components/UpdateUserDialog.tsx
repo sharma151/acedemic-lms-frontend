@@ -32,6 +32,7 @@ import { updateUserApi } from "../api/users";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { Role } from "@/configs/constants";
 import { useGetRoles } from "@/features/roles/api/roles";
+import { useAppAbility } from "@/components/providers/AbilityProvider";
 import { Loader2 } from "lucide-react";
 import { TenantUser } from "@/features/tenants/api/tenants";
 
@@ -49,7 +50,10 @@ export function UpdateUserDialog({
   tenantId,
 }: UpdateUserDialogProps) {
   const { addNotification } = useNotifications();
-  const { data: rolesResponse } = useGetRoles();
+  const ability = useAppAbility();
+  const { data: rolesResponse } = useGetRoles(undefined, {
+    enabled: open && ability.can("manage", "Role"),
+  });
   const roles = rolesResponse?.data || [];
 
   const mutation = useCustomMutation({

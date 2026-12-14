@@ -4,7 +4,11 @@ export const RoleSchema = z.object({
   name: z
     .string()
     .min(2, "Role name must be at least 2 characters")
-    .max(50, "Role name must not exceed 50 characters"),
+    .max(50, "Role name must not exceed 50 characters")
+    .refine(
+      (val) => val.trim().toLowerCase() !== "super admin",
+      'Cannot create a role named "Super Admin"',
+    ),
   description: z
     .string()
     .max(250, "Description must not exceed 250 characters")

@@ -3,10 +3,12 @@
 import { useMemo } from "react";
 import { useSession } from "@/lib/session";
 import { Role } from "@/configs/constants";
-import { useGetRolePermissions } from "@/features/roles/api/roles";
+import { useAppAbility } from "@/components/providers/AbilityProvider";
 
 export function usePermissions() {
-  const { user } = useSession();
+  const user = useSession((state) => state.user);
+  const isInitializing = useSession((state) => state.isInitializing);
+  const ability = useAppAbility();
 
   const isSuperAdmin = useMemo(() => {
     const rawRole = (user?.role || "").toLowerCase();
@@ -28,79 +30,61 @@ export function usePermissions() {
     );
   }, [user?.role]);
 
-  // Query role permissions when roleId is available and user is not super-admin
-  const roleId = (user as any)?.roleId;
-  const { data: rolePermissionsData, isLoading } = useGetRolePermissions(
-    roleId,
-    {
-      enabled: !!roleId && !isSuperAdmin,
-    },
-  );
-
-  const permissions = useMemo(() => {
-    return rolePermissionsData?.permissions || [];
-  }, [rolePermissionsData]);
-
   /**
-   * Check if user has a specific permission or action & subject
-   * e.g. can("read:Class") or can("read", "Class")
+   * Check if user has a specific CASL ability or permission string.
+   * Supports:
+   * - can("read", "Class")
+   * - can("read:Class")
+   * - can("super-admin") (legacy role check)
    */
   const can = (actionOrCode: string, subject?: string): boolean => {
     if (!user) return false;
-    // Super admins always have full platform access
     if (isSuperAdmin) return true;
 
-    // Institution admins retain full control over tenant resources
-    if (isInstitutionAdmin) return true;
+    if (subject) {
+      return ability.can(actionOrCode, subject);
+    }
 
-    const fullCode = subject ? `${actionOrCode}:${subject}` : actionOrCode;
-    const [action, itemSubject] = fullCode.includes(":")
-      ? fullCode.split(":")
-      : [fullCode, ""];
+    if (actionOrCode.includes(":")) {
+      const [action, itemSubject] = actionOrCode.split(":");
+      return ability.can(action, itemSubject);
+    }
 
-    // Check if permission matches user role directly (backwards compatibility)
+    // Legacy role-string match (e.g. "super-admin")
     if (
-      user.role === fullCode ||
-      (Array.isArray((user as any).role) && (user as any).role.includes(fullCode))
+      user.role === actionOrCode ||
+      user.role?.toLowerCase() === actionOrCode.toLowerCase()
     ) {
       return true;
     }
 
-    // CASL rule: "manage:all" grants everything
-    if (permissions.includes("manage:all") || permissions.includes("manage:all")) return true;
-
-    // CASL rule: "manage:<Subject>" grants any action on that subject (e.g. manage:Class grants read:Class)
-    if (itemSubject && permissions.includes(`manage:${itemSubject}`)) {
-      return true;
-    }
-
-    // Direct match (e.g. "read:Class")
-    return permissions.includes(fullCode);
+    return ability.can(actionOrCode, "all");
   };
 
   /**
-   * Check if user has at least one of the specified permissions
+   * Check if user has at least one of the specified permissions ("action:subject")
    */
   const canAny = (permissionCodes: string[]): boolean => {
     return permissionCodes.some((code) => can(code));
   };
 
   /**
-   * Check if user has all of the specified permissions
+   * Check if user has all of the specified permissions ("action:subject")
    */
   const canAll = (permissionCodes: string[]): boolean => {
     return permissionCodes.every((code) => can(code));
   };
 
   return {
-    permissions,
+    ability,
+    rules: user?.rules || [],
     can,
     canAny,
     canAll,
-    isLoading,
+    isLoading: isInitializing,
     isSuperAdmin,
     isInstitutionAdmin,
     role: user?.role,
-    roleId,
+    roleId: user?.roleId,
   };
 }

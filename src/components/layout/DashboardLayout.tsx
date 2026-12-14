@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { TopNavbar } from "./TopNavbar";
 import { tenantNavigation, adminNavigation } from "./navigation";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { RouteGuard } from "@/components/common/RouteGuard";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -29,7 +30,7 @@ export function DashboardLayout({
         <main className="flex-1 p-4 md:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl w-full">
             <Suspense fallback={<div className="flex h-[50vh] items-center justify-center text-muted-foreground">Loading...</div>}>
-              {children}
+              <RouteGuard portalRole={role}>{children}</RouteGuard>
             </Suspense>
           </div>
         </main>

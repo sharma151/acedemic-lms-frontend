@@ -155,10 +155,14 @@ export const assignRolePermissionsApi = async ({
 
 // --- React Query Hooks ---
 
-export const useGetRoles = (params?: GetRolesParams) => {
+export const useGetRoles = (
+  params?: GetRolesParams,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.ROLES, params],
     queryFn: () => getRoles(params),
+    enabled: options?.enabled,
   });
 };
 

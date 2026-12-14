@@ -24,8 +24,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import useFilterSearch from "@/hooks/use-filter-search";
+import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
 
 export const ClassesTab = () => {
+  const ability = useAppAbility();
+  const canManageClasses = ability.can("update", "Class") || ability.can("delete", "Class");
   const {
     value: academicYearName,
     setValue: setAcademicYearName,
@@ -129,31 +132,39 @@ export const ClassesTab = () => {
           <span className="text-muted-foreground">Unknown</span>
         ),
     },
-    {
-      header: "Actions",
-      cell: (cls) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <MoreHorizontal className="h-4 w-4 rotate-90" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => handleEdit(cls)}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setDeletingClass(cls)}
-              className="text-destructive focus:text-destructive"
-            >
-              <Trash className="mr-2 h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
-    },
+    ...(canManageClasses
+      ? [
+          {
+            header: "Actions",
+            cell: (cls: ClassSection) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="h-8 w-8 p-0">
+                    <MoreHorizontal className="h-4 w-4 rotate-90" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <Can I="update" a="Class">
+                    <DropdownMenuItem onClick={() => handleEdit(cls)}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Edit
+                    </DropdownMenuItem>
+                  </Can>
+                  <Can I="delete" a="Class">
+                    <DropdownMenuItem
+                      onClick={() => setDeletingClass(cls)}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Trash className="mr-2 h-4 w-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  </Can>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const isLoading = isLoadingClasses || isLoadingYears;
@@ -170,10 +181,12 @@ export const ClassesTab = () => {
             years.
           </p>
         </div>
-        <Button onClick={handleAdd}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Class
-        </Button>
+        <Can I="create" a="Class">
+          <Button onClick={handleAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Class
+          </Button>
+        </Can>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">

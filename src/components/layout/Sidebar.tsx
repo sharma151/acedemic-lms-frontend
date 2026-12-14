@@ -18,11 +18,19 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
+import { useAppAbility } from "@/components/providers/AbilityProvider";
+
+export interface RequiredAbility {
+  action: string;
+  subject: string;
+}
+
 export interface SidebarNavItem {
   title: string;
   href: string;
   icon: LucideIcon;
   section?: string;
+  requiredAbility?: RequiredAbility | RequiredAbility[];
 }
 
 interface SidebarProps {
@@ -35,9 +43,24 @@ interface SidebarProps {
 export function Sidebar({ items, homeHref = "/" }: SidebarProps) {
   const pathname = usePathname();
   const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
+  const ability = useAppAbility();
+
+  // Filter items by CASL ability
+  const visibleItems = items.filter((item) => {
+    if (!item.requiredAbility) return true;
+    if (Array.isArray(item.requiredAbility)) {
+      return item.requiredAbility.some((req) =>
+        ability.can(req.action, req.subject),
+      );
+    }
+    return ability.can(
+      item.requiredAbility.action,
+      item.requiredAbility.subject,
+    );
+  });
 
   // Group items by section
-  const sections = items.reduce(
+  const sections = visibleItems.reduce(
     (acc, item) => {
       const section = item.section || "General";
       if (!acc[section]) acc[section] = [];

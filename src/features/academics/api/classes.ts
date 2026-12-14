@@ -86,10 +86,14 @@ export const deleteClassSection = async (id: string) => {
 
 //hooks
 
-export const useGetClassSections = (params?: GetClassSectionsParams) => {
+export const useGetClassSections = (
+  params?: GetClassSectionsParams,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.ACADEMIC_CLASSES, params],
     queryFn: () => getClassSections(params),
+    enabled: options?.enabled,
   });
 };
 

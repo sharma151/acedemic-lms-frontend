@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import Cookies from 'js-cookie';
+import type { CaslRule } from './ability';
 
 export interface User {
   id: string;
@@ -8,7 +9,9 @@ export interface User {
   lastName?: string;
   name?: string;
   role?: string;
+  roleId?: string;
   tenantId?: string | null;
+  rules?: CaslRule[];
 }
 
 interface SessionState {

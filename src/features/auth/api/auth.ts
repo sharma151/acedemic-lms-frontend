@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import { LoginFormData } from "../schemas/authSchemas";
+import type { CaslRule } from "@/lib/ability";
 
 export type LoginResponse = {
   accessToken: string;
@@ -8,7 +9,9 @@ export type LoginResponse = {
     email: string;
     name?: string;
     role?: string;
+    roleId?: string;
     tenantId?: string | null;
+    rules?: CaslRule[];
   };
 };
 
@@ -26,6 +29,7 @@ export interface AuthUser {
   roleId: string;
   tenant: { id: string; name: string } | null;
   tenantId: string | null;
+  rules?: CaslRule[];
   updatedAt: string;
 }
 

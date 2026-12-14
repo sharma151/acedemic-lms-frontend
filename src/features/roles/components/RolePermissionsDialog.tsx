@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, KeyRound, Search, CheckCheck } from "lucide-react";
+import { Loader2, KeyRound, Search, CheckCheck, Lock } from "lucide-react";
 import { SYSTEM_PERMISSION_MODULES } from "../schemas/roleSchemas";
 import { useGetRolePermissions, useAssignRolePermissions } from "../api/roles";
 import { Role } from "../types";
@@ -40,6 +40,23 @@ export function RolePermissionsDialog({
     });
 
   const assignMutation = useAssignRolePermissions();
+  const isReadOnly = !!role?.isSystem;
+
+  // Preserve any existing CASL conditions per "action:subject" key
+  const existingConditionsMap = useMemo(() => {
+    const map: Record<string, any> = {};
+    const rawList = Array.isArray(rolePermissionsData?.raw)
+      ? rolePermissionsData.raw
+      : rolePermissionsData?.raw?.permissions || [];
+    if (Array.isArray(rawList)) {
+      for (const item of rawList) {
+        if (item && typeof item === "object" && item.action && item.subject && item.conditions) {
+          map[`${item.action}:${item.subject}`] = item.conditions;
+        }
+      }
+    }
+    return map;
+  }, [rolePermissionsData]);
 
   // Sync loaded permissions into state
   useEffect(() => {
@@ -64,6 +81,7 @@ export function RolePermissionsDialog({
   const grantedCount = selectedPermissions.size;
 
   const togglePermission = (code: string) => {
+    if (isReadOnly) return;
     setSelectedPermissions((prev) => {
       const next = new Set(prev);
       if (next.has(code)) {
@@ -76,6 +94,7 @@ export function RolePermissionsDialog({
   };
 
   const toggleModulePermissions = (moduleName: string) => {
+    if (isReadOnly) return;
     const module = SYSTEM_PERMISSION_MODULES.find((m) => m.module === moduleName);
     if (!module) return;
 
@@ -103,10 +122,15 @@ export function RolePermissionsDialog({
   };
 
   const handleSave = () => {
-    if (!role) return;
+    if (!role || isReadOnly) return;
     const permissionsPayload = Array.from(selectedPermissions).map((code) => {
       const [action, subject] = code.split(":");
-      return { action, subject };
+      const conditions = existingConditionsMap[code];
+      return {
+        action,
+        subject,
+        ...(conditions ? { conditions } : {}),
+      };
     });
 
     assignMutation.mutate(
@@ -167,18 +191,29 @@ export function RolePermissionsDialog({
               <Badge variant="outline" className="px-2.5 py-1 text-xs font-mono font-medium">
                 {grantedCount} of {totalCount} granted
               </Badge>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSelectAll}
-                className="text-xs h-8"
-              >
-                <CheckCheck className="h-3.5 w-3.5 mr-1 text-primary" />
-                {grantedCount === totalCount ? "Deselect All" : "Select All"}
-              </Button>
+              {!isReadOnly && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSelectAll}
+                  className="text-xs h-8"
+                >
+                  <CheckCheck className="h-3.5 w-3.5 mr-1 text-primary" />
+                  {grantedCount === totalCount ? "Deselect All" : "Select All"}
+                </Button>
+              )}
             </div>
           </div>
+
+          {isReadOnly && (
+            <div className="mt-3 flex items-center gap-2 rounded-md border border-purple-200 bg-purple-50 px-3 py-2 text-xs text-purple-800 dark:border-purple-900/50 dark:bg-purple-900/20 dark:text-purple-300">
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                System role permissions are read-only and cannot be modified.
+              </span>
+            </div>
+          )}
 
           <div className="relative mt-4">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -225,16 +260,18 @@ export function RolePermissionsDialog({
                         {mod.description}
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs h-7 px-2 hover:bg-background"
-                      onClick={() => toggleModulePermissions(mod.module)}
-                    >
-                      {allModuleSelected ? "Uncheck Module" : "Check Module"} (
-                      {moduleGranted}/{moduleCodes.length})
-                    </Button>
+                    {!isReadOnly && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs h-7 px-2 hover:bg-background"
+                        onClick={() => toggleModulePermissions(mod.module)}
+                      >
+                        {allModuleSelected ? "Uncheck Module" : "Check Module"} (
+                        {moduleGranted}/{moduleCodes.length})
+                      </Button>
+                    )}
                   </div>
 
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -243,8 +280,10 @@ export function RolePermissionsDialog({
                       return (
                         <div
                           key={perm.code}
-                          onClick={() => togglePermission(perm.code)}
-                          className={`flex items-start justify-between gap-3 p-3 rounded-md border cursor-pointer transition-colors ${
+                          onClick={() => !isReadOnly && togglePermission(perm.code)}
+                          className={`flex items-start justify-between gap-3 p-3 rounded-md border transition-colors ${
+                            isReadOnly ? "cursor-default opacity-85" : "cursor-pointer"
+                          } ${
                             isChecked
                               ? "border-primary/40 bg-primary/5 dark:bg-primary/10"
                               : "border-border/60 hover:bg-accent/40"
@@ -265,6 +304,7 @@ export function RolePermissionsDialog({
                           </div>
                           <Switch
                             checked={isChecked}
+                            disabled={isReadOnly}
                             onCheckedChange={() => togglePermission(perm.code)}
                             onClick={(e) => e.stopPropagation()}
                             className="mt-0.5"
@@ -286,18 +326,20 @@ export function RolePermissionsDialog({
             onClick={() => onOpenChange(false)}
             disabled={assignMutation.isPending}
           >
-            Cancel
+            {isReadOnly ? "Close" : "Cancel"}
           </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={assignMutation.isPending || isLoadingPermissions}
-          >
-            {assignMutation.isPending && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            Save Permissions
-          </Button>
+          {!isReadOnly && (
+            <Button
+              type="button"
+              onClick={handleSave}
+              disabled={assignMutation.isPending || isLoadingPermissions}
+            >
+              {assignMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Save Permissions
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

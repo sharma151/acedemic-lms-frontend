@@ -37,6 +37,7 @@ import { addUserApi } from "../api/users";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { Role } from "@/configs/constants";
 import { useGetRoles } from "@/features/roles/api/roles";
+import { useAppAbility } from "@/components/providers/AbilityProvider";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 
 export function AddUserDialog({
@@ -51,7 +52,11 @@ export function AddUserDialog({
   const { addNotification } = useNotifications();
   const queryClient = useQueryClient();
 
-  const { data: rolesResponse, isLoading: isLoadingRoles } = useGetRoles();
+  const ability = useAppAbility();
+  const { data: rolesResponse, isLoading: isLoadingRoles } = useGetRoles(
+    undefined,
+    { enabled: open && ability.can("manage", "Role") },
+  );
   const roles = rolesResponse?.data || [];
 
   const form = useForm<AddUserFormData>({
