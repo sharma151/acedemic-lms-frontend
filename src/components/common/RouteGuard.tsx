@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { useAppAbility } from "@/components/providers/AbilityProvider";
 import { tenantNavigation } from "@/components/layout/navigation";
-import { RequiredAbility } from "@/components/layout/Sidebar";
+import { canAccessAbility, type RequiredAbility } from "@/lib/ability";
 import { Role } from "@/configs/constants";
 
 const EXTRA_ROUTE_ABILITIES: Array<{
@@ -65,11 +65,7 @@ export function RouteGuard({
 
     if (!matchedRule) return true;
 
-    const req = matchedRule.requiredAbility;
-    if (Array.isArray(req)) {
-      return req.some((r) => ability.can(r.action, r.subject));
-    }
-    return ability.can(req.action, req.subject);
+    return canAccessAbility(ability, matchedRule.requiredAbility);
   }, [isInitializing, user, portalRole, pathname, ability]);
 
   useEffect(() => {

@@ -31,11 +31,7 @@ export const tenantNavigation: SidebarNavItem[] = [
     href: "/academics",
     icon: GraduationCap,
     section: "Management",
-    requiredAbility: [
-      { action: "read", subject: "Class" },
-      { action: "read", subject: "Subject" },
-      { action: "read", subject: "AcademicYear" },
-    ],
+    requiredAbility: { action: "read", subject: "AcademicYear" },
   },
   {
     title: "Attendance",
@@ -49,7 +45,11 @@ export const tenantNavigation: SidebarNavItem[] = [
     href: "/students",
     icon: Users,
     section: "Management",
-    requiredAbility: { action: "read", subject: "Student" },
+    requiredAbility: {
+      action: "read",
+      subject: "Student",
+      unconditionalOnly: true,
+    },
   },
   {
     title: "Roles",

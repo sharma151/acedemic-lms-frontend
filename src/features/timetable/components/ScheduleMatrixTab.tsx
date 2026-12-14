@@ -16,12 +16,14 @@ import { AssignSubstituteDialog } from "./AssignSubstituteDialog";
 import { TimetableSlot, Period, WorkingDay } from "../types";
 import useFilterSearch from "@/hooks/use-filter-search";
 import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
+import { useSession } from "@/lib/session";
 
 interface ScheduleMatrixTabProps {
   configurationId?: string;
 }
 
 export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) => {
+  const user = useSession((s) => s.user);
   const ability = useAppAbility();
   const canReadConfig = ability.can("read", "TimetableConfiguration");
   const canReadClasses = ability.can("read", "Class");
@@ -29,6 +31,25 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
   const canUpdateSlot = ability.can("update", "Timetable");
   const canDeleteSlot = ability.can("delete", "Timetable");
   const canManageSlots = canUpdateSlot || canDeleteSlot;
+
+  // Assigned classes from /auth/me (Student: assignedClass, Teacher: assignedClasses)
+  const meAssignedClasses = useMemo(() => {
+    const list: Array<{ id: string; name: string; section?: string | null }> = [];
+    if (Array.isArray(user?.assignedClasses)) {
+      list.push(...user.assignedClasses);
+    }
+    if (user?.assignedClass) {
+      if (!list.some((c) => c.id === user.assignedClass?.id)) {
+        list.push(user.assignedClass);
+      }
+    }
+    return list;
+  }, [user?.assignedClasses, user?.assignedClass]);
+
+  const hasMeAssignedClasses = meAssignedClasses.length > 0;
+  const isSingleAssignedClass = meAssignedClasses.length === 1;
+  const singleAssignedClass = isSingleAssignedClass ? meAssignedClasses[0] : null;
+  const showClassSectionDropdowns = hasMeAssignedClasses || canReadClasses;
 
   const [selectedClassName, setSelectedClassName] = useState<string>("");
   const [selectedSectionId, setSelectedSectionId] = useState<string>("");
@@ -48,28 +69,43 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
   const { data: periods = [], isLoading: isLoadingPeriods } = useGetPeriods(configurationId, {
     enabled: canReadConfig && !!configurationId,
   });
+  // Only fetch institution-wide classes if user does not have assigned classes from /auth/me
   const { data: classesResponse, isLoading: isLoadingClasses } = useGetClassSections(
     { limit: 100 },
-    { enabled: canReadClasses },
+    { enabled: canReadClasses && !hasMeAssignedClasses },
   );
-  const classes = classesResponse?.data || [];
+  const classes = useMemo(
+    () => (hasMeAssignedClasses ? meAssignedClasses : classesResponse?.data || []),
+    [hasMeAssignedClasses, meAssignedClasses, classesResponse?.data],
+  );
 
   const uniqueClassNames = useMemo(() => {
     const names = classes.map((c) => c.name);
     return Array.from(new Set(names));
   }, [classes]);
 
+  const effectiveClassName = isSingleAssignedClass
+    ? singleAssignedClass?.name
+    : selectedClassName || undefined;
+
   const availableSections = useMemo(() => {
-    if (!selectedClassName) return [];
-    return classes.filter((c) => c.name === selectedClassName);
-  }, [classes, selectedClassName]);
+    if (!effectiveClassName) return [];
+    return classes.filter((c) => c.name === effectiveClassName);
+  }, [classes, effectiveClassName]);
 
   const selectedSectionObj = availableSections.find((s) => s.id === selectedSectionId);
 
+  const effectiveSection = isSingleAssignedClass
+    ? singleAssignedClass?.section || undefined
+    : selectedSectionObj?.section || undefined;
+  const effectiveSectionId = isSingleAssignedClass
+    ? singleAssignedClass?.id || ""
+    : selectedSectionId;
+
   const { data: matrixResponse, isLoading: isLoadingMatrix } = useGetWeeklyMatrix({
     timetableConfigurationId: configurationId,
-    className: selectedClassName || undefined,
-    section: selectedSectionObj?.section || undefined,
+    className: effectiveClassName,
+    section: effectiveSection,
     teacherName: debouncedTeacherName || undefined,
   });
 
@@ -87,7 +123,7 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
 
   if (
     (canReadConfig && !!configurationId && (isLoadingDays || isLoadingPeriods)) ||
-    (canReadClasses && isLoadingClasses) ||
+    (canReadClasses && !hasMeAssignedClasses && isLoadingClasses) ||
     (!canReadConfig && isLoadingMatrix && !matrixResponse)
   ) {
     return (
@@ -160,16 +196,17 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
   return (
     <div className="mt-4 space-y-4 pb-4 w-full min-w-0">
       <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
-        {canReadClasses && (
+        {showClassSectionDropdowns && (
           <>
             <div className=" items-center gap-3">
               <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Class:</span>
               <Select 
-                value={selectedClassName} 
+                value={effectiveClassName || ""} 
                 onValueChange={(val) => {
                   setSelectedClassName(val);
                   setSelectedSectionId("");
                 }}
+                disabled={isSingleAssignedClass}
               >
                 <SelectTrigger className="w-full sm:w-48 bg-white">
                   <SelectValue placeholder="Select a class" />
@@ -187,9 +224,9 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
             <div className=" items-center gap-3">
               <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Section:</span>
               <Select 
-                value={selectedSectionId} 
+                value={effectiveSectionId} 
                 onValueChange={setSelectedSectionId}
-                disabled={!selectedClassName}
+                disabled={isSingleAssignedClass || !effectiveClassName}
               >
                 <SelectTrigger className="w-full sm:w-48 bg-white">
                   <SelectValue placeholder="Select a section" />
@@ -214,7 +251,7 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
         {isLoadingMatrix && <Loader2 className="h-4 w-4 animate-spin text-slate-400 ml-auto" />}
       </div>
 
-      {canReadClasses && !selectedSectionId && !debouncedTeacherName ? (
+      {showClassSectionDropdowns && !isSingleAssignedClass && !effectiveSectionId && !debouncedTeacherName ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center mt-4">
           <div className="rounded-full bg-slate-100 p-3 mb-4">
             <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

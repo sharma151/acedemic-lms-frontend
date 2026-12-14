@@ -15,6 +15,24 @@ export type LoginResponse = {
   };
 };
 
+export interface AssignedClassAcademicYear {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  status: string;
+}
+
+export interface AssignedClassInfo {
+  id: string;
+  name: string;
+  section?: string | null;
+  academicYearId: string;
+  rollNumber?: number | null;
+  academicYear?: AssignedClassAcademicYear | null;
+}
+
 export interface AuthUser {
   avatarUrl: string | null;
   createdAt: string;
@@ -30,6 +48,8 @@ export interface AuthUser {
   tenant: { id: string; name: string } | null;
   tenantId: string | null;
   rules?: CaslRule[];
+  assignedClass?: AssignedClassInfo | null;
+  assignedClasses?: AssignedClassInfo[];
   updatedAt: string;
 }
 

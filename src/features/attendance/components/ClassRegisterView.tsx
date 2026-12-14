@@ -37,6 +37,8 @@ import {
 } from "../api";
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
+import { useSession } from "@/lib/session";
+import type { AssignedClassInfo } from "@/features/auth/api/auth";
 
 // Avatar colors matching modern UI design tokens
 const AVATAR_COLORS = [
@@ -64,28 +66,73 @@ export const ClassRegisterView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
 
-  // Fetch Filter cascading options from backend API
-  const { data: filterOptionsData, isLoading: isLoadingFilters } = useAttendanceFilters();
-  const filterOptions: AttendanceFilterOptions = filterOptionsData || {
-    classes: [],
-    sections: [],
-    periods: [],
-  };
+  const user = useSession((s) => s.user);
 
-  // Auto-sync initial class, section, and period from API options when loaded
+  const meAssignedClasses = useMemo<AssignedClassInfo[]>(() => {
+    const list: AssignedClassInfo[] = [];
+    if (Array.isArray(user?.assignedClasses)) {
+      list.push(...user.assignedClasses);
+    }
+    if (user?.assignedClass) {
+      if (!list.some((c) => c.id === user.assignedClass?.id)) {
+        list.push(user.assignedClass);
+      }
+    }
+    return list;
+  }, [user?.assignedClasses, user?.assignedClass]);
+
+  const hasMeAssignedClasses = meAssignedClasses.length > 0;
+
+  // Fetch Filter cascading options from backend API (periods, and fallback classes if no assignedClasses)
+  const { data: filterOptionsData, isLoading: isLoadingFilters } = useAttendanceFilters();
+  const filterOptions: AttendanceFilterOptions = useMemo(
+    () =>
+      filterOptionsData || {
+        classes: [],
+        sections: [],
+        periods: [],
+      },
+    [filterOptionsData],
+  );
+
+  // Use teacher's assignedClasses from /auth/me when present; otherwise use /attendance/filters
+  const effectiveClasses = useMemo(() => {
+    if (hasMeAssignedClasses) {
+      return meAssignedClasses.map((c) => ({
+        id: c.id,
+        name: c.name?.startsWith("Grade") ? c.name : `Grade ${c.name}`,
+      }));
+    }
+    return filterOptions.classes;
+  }, [hasMeAssignedClasses, meAssignedClasses, filterOptions.classes]);
+
+  const effectiveSections = useMemo(() => {
+    if (hasMeAssignedClasses) {
+      return meAssignedClasses.map((c) => ({
+        id: c.id,
+        classId: c.id,
+        name: c.section || "Default",
+      }));
+    }
+    return filterOptions.sections;
+  }, [hasMeAssignedClasses, meAssignedClasses, filterOptions.sections]);
+
+  // Auto-sync initial class, section, and period when options load
   React.useEffect(() => {
-    if (filterOptionsData?.classes && filterOptionsData.classes.length > 0) {
-      const classExists = filterOptionsData.classes.some((c) => c.id === selectedClassId);
+    if (effectiveClasses.length > 0) {
+      const classExists = effectiveClasses.some((c) => c.id === selectedClassId);
       if (!selectedClassId || !classExists) {
-        const firstClsId = filterOptionsData.defaultClassId || filterOptionsData.classes[0].id;
+        const firstClsId =
+          (!hasMeAssignedClasses && filterOptionsData?.defaultClassId) ||
+          effectiveClasses[0].id;
         setSelectedClassId(firstClsId);
-        const matchingSec = filterOptionsData.sections?.find((s) => s.classId === firstClsId);
+        const matchingSec = effectiveSections.find((s) => s.classId === firstClsId);
         if (matchingSec) {
           setSelectedSectionId(matchingSec.id);
         }
       }
     }
-  }, [filterOptionsData, selectedClassId]);
+  }, [effectiveClasses, effectiveSections, hasMeAssignedClasses, filterOptionsData?.defaultClassId, selectedClassId]);
 
   React.useEffect(() => {
     if (!selectedPeriodId && filterOptionsData?.periods && filterOptionsData.periods.length > 0) {
@@ -95,10 +142,10 @@ export const ClassRegisterView: React.FC = () => {
 
   // Filter sections by selected class
   const availableSections = useMemo(() => {
-    return filterOptions.sections.filter(
+    return effectiveSections.filter(
       (sec) => sec.classId === selectedClassId
     );
-  }, [filterOptions.sections, selectedClassId]);
+  }, [effectiveSections, selectedClassId]);
 
   // Fetch Register Data (only enabled when valid UUIDs are present)
   const { data: registerData, isLoading: isLoadingRegister } = useAttendanceRegister(
@@ -168,7 +215,7 @@ export const ClassRegisterView: React.FC = () => {
   // Handle Class Switch
   const handleClassChange = (newClassId: string) => {
     setSelectedClassId(newClassId);
-    const matchingSec = filterOptions.sections.find((s) => s.classId === newClassId);
+    const matchingSec = effectiveSections.find((s) => s.classId === newClassId);
     if (matchingSec) {
       setSelectedSectionId(matchingSec.id);
     } else {
@@ -223,10 +270,10 @@ export const ClassRegisterView: React.FC = () => {
 
   // Active labels
   const activeClass =
-    filterOptions.classes.find((c) => c.id === selectedClassId)?.name ||
+    effectiveClasses.find((c) => c.id === selectedClassId)?.name ||
     (isLoadingFilters ? "Loading..." : "Select Class");
   const activeSection =
-    filterOptions.sections.find((s) => s.id === selectedSectionId)?.name ||
+    effectiveSections.find((s) => s.id === selectedSectionId)?.name ||
     "";
   const activePeriod =
     filterOptions.periods.find((p) => p.id === selectedPeriodId)?.name ||
@@ -355,7 +402,7 @@ export const ClassRegisterView: React.FC = () => {
                 <SelectValue placeholder={isLoadingFilters ? "Loading classes..." : "Select Class"} />
               </SelectTrigger>
               <SelectContent>
-                {filterOptions.classes.map((cls) => (
+                {effectiveClasses.map((cls) => (
                   <SelectItem key={cls.id} value={cls.id} className="text-xs">
                     {cls.name}
                   </SelectItem>

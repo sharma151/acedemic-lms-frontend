@@ -53,11 +53,15 @@ export function LoginForm() {
         // We set session temporarily to allow getAuthMe to use the token
         setSession(data.accessToken, tenantId || null, userProfile);
 
-        // Force React Query to drop any stale profile data from a previous session
-        queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.AUTH_PROFILE] });
+        // Drop any stale profile data from a previous session and fetch+cache fresh profile
+        queryClient.removeQueries({ queryKey: [QUERY_KEYS.AUTH_PROFILE] });
 
         try {
-          const meData = await getAuthMe();
+          const meData = await queryClient.fetchQuery({
+            queryKey: [QUERY_KEYS.AUTH_PROFILE],
+            queryFn: getAuthMe,
+            staleTime: 5 * 60 * 1000,
+          });
           console.log("Fetched user profile during login:", meData);
           
           if (meData?.data) {
