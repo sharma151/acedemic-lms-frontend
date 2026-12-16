@@ -1,5 +1,6 @@
 export const QUERY_KEYS = {
   TENANTS: "tenants",
+  TENANTS_DROPDOWN: "tenants-dropdown",
   TENANT_DETAILS: "tenant_details",
   USERS: "users",
   AUTH_PROFILE: "auth-profile",

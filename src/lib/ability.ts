@@ -48,7 +48,15 @@ export function canAccessAbility(
     if (!ability.can(r.action, r.subject)) return false;
     if (r.unconditionalOnly) {
       const rule = ability.relevantRuleFor(r.action, r.subject);
-      if (rule?.conditions) return false;
+      if (rule?.conditions && typeof rule.conditions === "object") {
+        const conditionKeys = Object.keys(rule.conditions);
+        const isTenantScopeOnly =
+          conditionKeys.length > 0 &&
+          conditionKeys.every((key) => key === "tenantId");
+        if (!isTenantScopeOnly) {
+          return false;
+        }
+      }
     }
     return true;
   };

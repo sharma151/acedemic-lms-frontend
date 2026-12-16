@@ -38,6 +38,7 @@ import { QUERY_KEYS } from "@/configs/querykey";
 import { Role } from "@/configs/constants";
 import { useGetRoles } from "@/features/roles/api/roles";
 import { useAppAbility } from "@/components/providers/AbilityProvider";
+import { ParentStudentFields } from "./ParentStudentFields";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 
 export function AddUserDialog({
@@ -67,8 +68,18 @@ export function AddUserDialog({
       email: "",
       roleName: "",
       password: "",
+      student: {
+        name: "",
+        class: "",
+        sec: "",
+        rollNo: "",
+        relationship: "",
+      },
     },
   });
+
+  const selectedRoleName = form.watch("roleName");
+  const isParentRole = selectedRoleName?.trim().toLowerCase() === "parent";
 
   const mutation = useCustomMutation({
     service: addUserApi,
@@ -97,7 +108,7 @@ export function AddUserDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-106.25">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add User</DialogTitle>
           <DialogDescription>
@@ -164,8 +175,13 @@ export function AddUserDialog({
                 <FormItem>
                   <FormLabel>Role</FormLabel>
                   <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    onValueChange={(val) => {
+                      field.onChange(val);
+                      if (val.trim().toLowerCase() !== "parent") {
+                        form.clearErrors("student");
+                      }
+                    }}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -204,6 +220,8 @@ export function AddUserDialog({
                 </FormItem>
               )}
             />
+
+            {isParentRole && <ParentStudentFields form={form} />}
 
             <FormField
               control={form.control}

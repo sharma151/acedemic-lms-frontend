@@ -126,6 +126,8 @@ export interface GetStudentsFilters {
   search?: string;
   admissionNumber?: string;
   classId?: string;
+  className?: string;
+  section?: string;
   academicYearId?: string;
   status?: string;
 }

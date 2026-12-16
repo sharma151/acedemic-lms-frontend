@@ -1,6 +1,6 @@
 import React from "react";
 import { useAuditLogFilterOptions } from "../queries";
-import { Input } from "@/components/ui/input";
+import { useTenantsDropdown } from "@/features/tenants/api/tenants";
 import {
   Select,
   SelectContent,
@@ -20,6 +20,9 @@ interface Props {
 export const AuditLogFilter: React.FC<Props> = ({ isSuperAdmin }) => {
   const { data } = useAuditLogFilterOptions();
   const options = data?.data;
+  const { data: tenants = [], isLoading: isLoadingTenants } = useTenantsDropdown({
+    enabled: !!isSuperAdmin,
+  });
 
   const { value: action, setQueryParams } = useQueryParam("action");
   const { value: entity } = useQueryParam("entity");
@@ -108,14 +111,25 @@ export const AuditLogFilter: React.FC<Props> = ({ isSuperAdmin }) => {
       </Select>
 
       {isSuperAdmin && (
-        <Input
-          placeholder="Tenant ID (UUID)"
-          className="w-[200px] bg-white"
-          value={tenantId || ""}
-          onChange={(e) =>
-            handleFilterChange("tenantId", e.target.value || null)
-          }
-        />
+        <Select
+          value={tenantId || "ALL"}
+          onValueChange={(val) => handleFilterChange("tenantId", val)}
+          disabled={isLoadingTenants}
+        >
+          <SelectTrigger className="w-[220px] bg-white">
+            <SelectValue
+              placeholder={isLoadingTenants ? "Loading tenants..." : "All Tenants"}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Tenants</SelectItem>
+            {tenants.map((tenant) => (
+              <SelectItem key={tenant.id} value={tenant.id}>
+                {tenant.schoolName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
 
       <Button variant="outline" size="icon" onClick={handleClearFilters} title="Reset Filters">
