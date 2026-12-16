@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,8 +29,8 @@ export function RolePermissionsDialog({
   open,
   onOpenChange,
 }: RolePermissionsDialogProps) {
-  const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(
-    new Set(),
+  const [draftPermissions, setDraftPermissions] = useState<Set<string> | null>(
+    null,
   );
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -42,12 +42,19 @@ export function RolePermissionsDialog({
   const assignMutation = useAssignRolePermissions();
   const isReadOnly = !!role?.isSystem;
 
+  const selectedPermissions = useMemo(
+    () => draftPermissions ?? new Set(rolePermissionsData?.permissions || []),
+    [draftPermissions, rolePermissionsData?.permissions],
+  );
+
   // Preserve any existing CASL conditions per "action:subject" key
   const existingConditionsMap = useMemo(() => {
-    const map: Record<string, any> = {};
-    const rawList = Array.isArray(rolePermissionsData?.raw)
-      ? rolePermissionsData.raw
-      : rolePermissionsData?.raw?.permissions || [];
+    const map: Record<string, Record<string, unknown>> = {};
+    const raw = rolePermissionsData?.raw as
+      | Array<{ action?: string; subject?: string; conditions?: Record<string, unknown> }>
+      | { permissions?: Array<{ action?: string; subject?: string; conditions?: Record<string, unknown> }> }
+      | undefined;
+    const rawList = Array.isArray(raw) ? raw : raw?.permissions || [];
     if (Array.isArray(rawList)) {
       for (const item of rawList) {
         if (item && typeof item === "object" && item.action && item.subject && item.conditions) {
@@ -58,15 +65,13 @@ export function RolePermissionsDialog({
     return map;
   }, [rolePermissionsData]);
 
-  // Sync loaded permissions into state
-  useEffect(() => {
-    if (open && rolePermissionsData?.permissions) {
-      setSelectedPermissions(new Set(rolePermissionsData.permissions));
-    } else if (open) {
-      setSelectedPermissions(new Set());
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setDraftPermissions(null);
+      setSearchQuery("");
     }
-    setSearchQuery("");
-  }, [open, rolePermissionsData]);
+    onOpenChange(nextOpen);
+  };
 
   const allAvailablePermissions = useMemo(() => {
     return SYSTEM_PERMISSION_MODULES.flatMap((mod) =>
@@ -82,8 +87,8 @@ export function RolePermissionsDialog({
 
   const togglePermission = (code: string) => {
     if (isReadOnly) return;
-    setSelectedPermissions((prev) => {
-      const next = new Set(prev);
+    setDraftPermissions((prev) => {
+      const next = new Set(prev ?? selectedPermissions);
       if (next.has(code)) {
         next.delete(code);
       } else {
@@ -95,14 +100,18 @@ export function RolePermissionsDialog({
 
   const toggleModulePermissions = (moduleName: string) => {
     if (isReadOnly) return;
-    const module = SYSTEM_PERMISSION_MODULES.find((m) => m.module === moduleName);
-    if (!module) return;
+    const targetModule = SYSTEM_PERMISSION_MODULES.find(
+      (m) => m.module === moduleName,
+    );
+    if (!targetModule) return;
 
-    const moduleCodes = module.permissions.map((p) => p.code);
-    const areAllSelected = moduleCodes.every((code) => selectedPermissions.has(code));
+    const moduleCodes = targetModule.permissions.map((p) => p.code);
+    const areAllSelected = moduleCodes.every((code) =>
+      selectedPermissions.has(code),
+    );
 
-    setSelectedPermissions((prev) => {
-      const next = new Set(prev);
+    setDraftPermissions((prev) => {
+      const next = new Set(prev ?? selectedPermissions);
       if (areAllSelected) {
         moduleCodes.forEach((code) => next.delete(code));
       } else {
@@ -115,9 +124,11 @@ export function RolePermissionsDialog({
   const handleSelectAll = () => {
     const allSelected = totalCount === grantedCount;
     if (allSelected) {
-      setSelectedPermissions(new Set());
+      setDraftPermissions(new Set());
     } else {
-      setSelectedPermissions(new Set(allAvailablePermissions.map((p) => p.code)));
+      setDraftPermissions(
+        new Set(allAvailablePermissions.map((p) => p.code)),
+      );
     }
   };
 
@@ -169,7 +180,7 @@ export function RolePermissionsDialog({
   if (!role) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col p-0">
         <DialogHeader className="p-6 pb-4 border-b border-border/80">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

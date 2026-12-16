@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Shield, ShieldCheck, KeyRound, Lock } from "lucide-react";
+import { Plus, Shield, ShieldCheck, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import useFilterSearch from "@/hooks/use-filter-search";
@@ -19,7 +19,10 @@ export function RolesPageTemplate() {
   const [roleForPermissions, setRoleForPermissions] = useState<Role | null>(null);
 
   const { data: rolesResponse, isLoading } = useGetRoles();
-  const allRoles: Role[] = rolesResponse?.data || [];
+  const allRoles: Role[] = useMemo(
+    () => rolesResponse?.data || [],
+    [rolesResponse?.data],
+  );
 
   // Client-side search for fast filtering
   const { renderSearch, debouncedSearch } = useFilterSearch({

@@ -17,19 +17,20 @@ export function useAppAbility(): AppAbility {
 }
 
 export function AbilityProvider({ children }: { children: React.ReactNode }) {
-  const user = useSession((state) => state.user);
+  const userRules = useSession((state) => state.user?.rules);
+  const userRole = useSession((state) => state.user?.role);
 
   const ability = useMemo(() => {
-    if (Array.isArray(user?.rules) && user.rules.length > 0) {
-      return createAppAbility(user.rules);
+    if (Array.isArray(userRules) && userRules.length > 0) {
+      return createAppAbility(userRules);
     }
 
-    if (isSuperAdminRole(user?.role)) {
+    if (isSuperAdminRole(userRole)) {
       return createAppAbility([{ action: "manage", subject: "all" }]);
     }
 
     return createAppAbility([]);
-  }, [user?.rules, user?.role]);
+  }, [userRules, userRole]);
 
   return (
     <CaslAbilityProvider value={ability}>

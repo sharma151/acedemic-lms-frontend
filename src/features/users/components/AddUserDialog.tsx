@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,10 +50,9 @@ export function AddUserDialog({
   const [open, setOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { addNotification } = useNotifications();
-  const queryClient = useQueryClient();
 
   const ability = useAppAbility();
-  const { data: rolesResponse, isLoading: isLoadingRoles } = useGetRoles(
+  const { data: rolesResponse } = useGetRoles(
     undefined,
     { enabled: open && ability.can("manage", "Role") },
   );

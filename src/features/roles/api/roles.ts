@@ -8,8 +8,6 @@ import {
   GetRolesResponse,
   CreateRolePayload,
   UpdateRolePayload,
-  AssignPermissionsPayload,
-  RolePermissionsResponse,
 } from "../types";
 
 // 1. List all roles for the tenant
@@ -17,8 +15,11 @@ import {
 export const getRoles = async (
   params?: GetRolesParams,
 ): Promise<{ data: Role[]; metadata?: GetRolesResponse["metadata"] }> => {
-  const response = await apiClient.get<any>("/roles", { params });
-  const rawData = response.data;
+  const response = await apiClient.get<unknown>("/roles", { params });
+  const rawData = response.data as
+    | Role[]
+    | { data?: Role[]; roles?: Role[]; metadata?: GetRolesResponse["metadata"] }
+    | Record<string, unknown>;
 
   let roles: Role[] = [];
   let metadata: GetRolesResponse["metadata"] = undefined;
@@ -26,16 +27,17 @@ export const getRoles = async (
   if (Array.isArray(rawData)) {
     roles = rawData;
   } else if (rawData && typeof rawData === "object") {
-    if (Array.isArray(rawData.data)) {
-      roles = rawData.data;
-      metadata = rawData.metadata;
-    } else if (rawData.roles && Array.isArray(rawData.roles)) {
-      roles = rawData.roles;
+    if ("data" in rawData && Array.isArray(rawData.data)) {
+      roles = rawData.data as Role[];
+      metadata = (rawData as { metadata?: GetRolesResponse["metadata"] }).metadata;
+    } else if ("roles" in rawData && Array.isArray(rawData.roles)) {
+      roles = rawData.roles as Role[];
     } else {
       // In case backend returns an object map of roles
       roles = Object.values(rawData).filter(
-        (item) => typeof item === "object" && item !== null && "id" in item,
-      ) as Role[];
+        (item): item is Role =>
+          typeof item === "object" && item !== null && "id" in item,
+      );
     }
   }
 
@@ -45,14 +47,14 @@ export const getRoles = async (
 // 2. Get a role by ID
 // GET /api/v1/roles/{id}
 export const getRoleById = async (id: string): Promise<Role> => {
-  const response = await apiClient.get<any>(`/roles/${id}`);
+  const response = await apiClient.get<unknown>(`/roles/${id}`);
   return unwrapApiResponse<Role>(response);
 };
 
 // 3. Create a new custom role
 // POST /api/v1/roles
 export const createRoleApi = async (data: CreateRolePayload): Promise<Role> => {
-  const response = await apiClient.post<any>("/roles", data);
+  const response = await apiClient.post<unknown>("/roles", data);
   return unwrapApiResponse<Role>(response);
 };
 
@@ -65,24 +67,36 @@ export const updateRoleApi = async ({
   id: string;
   data: UpdateRolePayload;
 }): Promise<Role> => {
-  const response = await apiClient.patch<any>(`/roles/${id}`, data);
+  const response = await apiClient.patch<unknown>(`/roles/${id}`, data);
   return unwrapApiResponse<Role>(response);
 };
 
 // 5. Delete a role
 // DELETE /api/v1/roles/{id}
 export const deleteRoleApi = async (id: string): Promise<unknown> => {
-  const response = await apiClient.delete<any>(`/roles/${id}`);
+  const response = await apiClient.delete<unknown>(`/roles/${id}`);
   return response.data;
 };
+
+interface RawPermissionEntry {
+  action?: string;
+  subject?: string;
+  code?: string;
+  name?: string;
+  id?: string;
+  conditions?: Record<string, unknown>;
+}
 
 // 6. Get permissions for a role
 // GET /api/v1/roles/{id}/permissions
 export const getRolePermissions = async (
   id: string,
-): Promise<{ permissions: string[]; raw?: any }> => {
-  const response = await apiClient.get<any>(`/roles/${id}/permissions`);
-  const data = unwrapApiResponse<any>(response);
+): Promise<{ permissions: string[]; raw?: unknown }> => {
+  const response = await apiClient.get<unknown>(`/roles/${id}/permissions`);
+  const data = unwrapApiResponse<
+    | Array<string | RawPermissionEntry>
+    | { permissions?: Array<string | RawPermissionEntry>; items?: Array<string | RawPermissionEntry> }
+  >(response);
 
   let permissionCodes: string[] = [];
 
@@ -114,7 +128,9 @@ export const assignRolePermissionsApi = async ({
   permissions,
 }: {
   roleId: string;
-  permissions: Array<string | { action: string; subject: string; conditions?: any }>;
+  permissions: Array<
+    string | { action: string; subject: string; conditions?: Record<string, unknown> }
+  >;
 }): Promise<unknown> => {
   // Format each permission into the backend CASL RolePermissionDto: { action: string, subject: string, conditions?: any }
   const formattedPermissions = permissions.map((p) => {
@@ -203,7 +219,12 @@ export const useDeleteRole = () => {
 
 export const useAssignRolePermissions = () => {
   return useCustomMutation<
-    { roleId: string; permissions: any[] },
+    {
+      roleId: string;
+      permissions: Array<
+        string | { action: string; subject: string; conditions?: Record<string, unknown> }
+      >;
+    },
     unknown
   >({
     queryKey: [[QUERY_KEYS.ROLE_PERMISSIONS], [QUERY_KEYS.ROLES]],

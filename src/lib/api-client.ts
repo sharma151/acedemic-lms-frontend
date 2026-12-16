@@ -7,10 +7,10 @@ const API_BASE_URL =
 /**
  * Unwraps the standard backend response envelope `{ success, statusCode, message, data }`.
  */
-export function unwrapApiResponse<T>(res: { data: any }): T {
+export function unwrapApiResponse<T>(res: { data: unknown }): T {
   const body = res?.data;
   if (body && typeof body === "object" && "data" in body) {
-    return body.data as T;
+    return (body as { data: T }).data;
   }
   return body as T;
 }

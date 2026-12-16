@@ -1,7 +1,7 @@
 export interface RolePermissionDto {
   action: string;
   subject: string;
-  conditions?: Record<string, any> | null;
+  conditions?: Record<string, unknown> | null;
 }
 
 export interface Role {

@@ -192,8 +192,8 @@ export const SubjectsTab = () => {
           <span className="text-muted-foreground">—</span>
         ),
     },
-    ...(useAppAbility().can("update", "Subject") ||
-    useAppAbility().can("delete", "Subject")
+    ...(ability.can("update", "Subject") ||
+    ability.can("delete", "Subject")
       ? [
           {
             header: "Actions",
