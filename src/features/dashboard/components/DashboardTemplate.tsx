@@ -8,7 +8,8 @@ import { EnrollmentChart } from "./EnrollmentChart";
 import { RecentActivity } from "./RecentActivity";
 import { PendingApprovals } from "./PendingApprovals";
 import { QuickActions } from "./QuickActions";
-import { Plus, Download, Calendar, LayoutDashboard, Sparkles } from "lucide-react";
+import { StudentDashboard } from "./student/StudentDashboard";
+import { Plus, Download, Calendar, LayoutDashboard } from "lucide-react";
 import { useFormatDate } from "@/hooks/use-format-date";
 import { useGetProfile } from "@/features/profile/api/get-profile";
 import { useSession } from "@/lib/session";
@@ -26,7 +27,7 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
   const currentDate = formatDate(new Date(), "DEFAULT");
 
   // Determine user permissions and roles
-  const { isTeacher, isStudent, isSuperAdmin, isInstitutionAdmin, hasPermission, badgeText, headerTitle } = useMemo(() => {
+  const { isTeacher, isStudent, isSuperAdmin, hasPermission, badgeText, headerTitle } = useMemo(() => {
     const effectiveRole = meUser?.role || role || "";
     const rawRole = effectiveRole.toLowerCase();
     const teacher = rawRole.includes("teacher");
@@ -111,23 +112,25 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
         </div>
       </div>
 
-      {/* When user does not have permission (Teachers & Students), render an empty dashboard state */}
+      {/* Student Dashboard for Student role; empty workspace for Teacher/Parent; Admin analytics for Admins */}
       {!hasPermission ? (
-        <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-12 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
-            <LayoutDashboard className="h-6 w-6" />
+        isStudent && !(meUser?.role || role || "").toLowerCase().includes("parent") ? (
+          <StudentDashboard />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-12 text-center shadow-xs">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
+              <LayoutDashboard className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 text-base font-semibold text-foreground">
+              {isTeacher ? "Teacher Portal Active" : "Workspace Ready"}
+            </h3>
+            <p className="mt-1.5 text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+              {isTeacher
+                ? "Welcome to your teacher dashboard. Institutional analytics and matriculation trends are restricted to campus administrators. Use the navigation sidebar to record attendance, manage classes, and view academic schedules."
+                : "Administrative analytics and enrollment dynamics are restricted to campus administrators. Use the navigation sidebar to access your workspace."}
+            </p>
           </div>
-          <h3 className="mt-4 text-base font-semibold text-foreground">
-            {isTeacher ? "Teacher Portal Active" : isStudent ? "Student Portal Active" : "Workspace Ready"}
-          </h3>
-          <p className="mt-1.5 text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-            {isTeacher
-              ? "Welcome to your teacher dashboard. Institutional analytics and matriculation trends are restricted to campus administrators. Use the navigation sidebar to record attendance, manage classes, and view academic schedules."
-              : isStudent
-              ? "Welcome to your student dashboard. Institutional enrollment analytics are restricted to campus administrators. Use the navigation sidebar to inspect your attendance, submit leave applications, and view subjects."
-              : "Administrative analytics and enrollment dynamics are restricted to campus administrators. Use the navigation sidebar to access your workspace."}
-          </p>
-        </div>
+        )
       ) : (
         <>
           {/* Stats Metric Strip */}
