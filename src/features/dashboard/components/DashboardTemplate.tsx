@@ -9,6 +9,7 @@ import { RecentActivity } from "./RecentActivity";
 import { PendingApprovals } from "./PendingApprovals";
 import { QuickActions } from "./QuickActions";
 import { StudentDashboard } from "./student/StudentDashboard";
+import { TeacherDashboard } from "./teacher/TeacherDashboard";
 import { Plus, Download, Calendar, LayoutDashboard } from "lucide-react";
 import { useFormatDate } from "@/hooks/use-format-date";
 import { useGetProfile } from "@/features/profile/api/get-profile";
@@ -112,9 +113,12 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
         </div>
       </div>
 
-      {/* Student Dashboard for Student role; empty workspace for Teacher/Parent; Admin analytics for Admins */}
+      {/* Student & Teacher Dashboards; fallback workspace for Parent/other; Admin analytics for Admins */}
       {!hasPermission ? (
-        isStudent && !(meUser?.role || role || "").toLowerCase().includes("parent") ? (
+        isTeacher ? (
+          <TeacherDashboard />
+        ) : isStudent &&
+          !(meUser?.role || role || "").toLowerCase().includes("parent") ? (
           <StudentDashboard />
         ) : (
           <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-12 text-center shadow-xs">
@@ -122,12 +126,12 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
               <LayoutDashboard className="h-6 w-6" />
             </div>
             <h3 className="mt-4 text-base font-semibold text-foreground">
-              {isTeacher ? "Teacher Portal Active" : "Workspace Ready"}
+              Workspace Ready
             </h3>
             <p className="mt-1.5 text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              {isTeacher
-                ? "Welcome to your teacher dashboard. Institutional analytics and matriculation trends are restricted to campus administrators. Use the navigation sidebar to record attendance, manage classes, and view academic schedules."
-                : "Administrative analytics and enrollment dynamics are restricted to campus administrators. Use the navigation sidebar to access your workspace."}
+              Administrative analytics and enrollment dynamics are restricted to
+              campus administrators. Use the navigation sidebar to access your
+              workspace.
             </p>
           </div>
         )

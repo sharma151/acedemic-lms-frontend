@@ -315,3 +315,247 @@ export interface GetStudentAttendanceCalendarParams {
 export interface GetStudentUpcomingParams {
   days?: number;
 }
+
+// --- Teacher Dashboard Types ---
+
+export interface TeacherDashboardInfo {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string | null;
+}
+
+export interface TeacherClassSlotItem {
+  timetableId: string;
+  date?: string;
+  day?: string;
+  slot: string;
+  periodId?: string;
+  startTime: string;
+  endTime: string;
+  tag?: string | null;
+  status?: string;
+  isSubstitute?: boolean;
+  realTimeStatus: ClassLiveStatus;
+  attendanceMarked: boolean;
+  attendanceActionRequired: boolean;
+  attendanceSubmittedAt?: string | null;
+  class: { id: string; name: string; section?: string | null };
+  subject: { id: string; name: string; code?: string };
+  attendanceSummary?: {
+    totalStudents: number;
+    present: number;
+    absent: number;
+    late: number;
+    excused: number;
+  };
+}
+
+export interface TeacherMissedWarningItem {
+  timetableId: string;
+  date: string;
+  day: string;
+  isToday: boolean;
+  class: { id: string; name: string; section?: string | null };
+  subject: { id: string; name: string; code?: string };
+  period: { id: string; name: string; startTime: string; endTime: string };
+  enrolledStudentsCount: number;
+  warningMessage: string;
+}
+
+export interface TeacherLeaveRequestItem {
+  id: string;
+  studentId: string;
+  student: {
+    id: string;
+    name: string;
+    admissionNumber: string;
+    rollNumber?: number | null;
+  };
+  class: {
+    id: string;
+    name: string;
+    section?: string | null;
+    label?: string;
+  };
+  startDate: string;
+  endDate: string;
+  type: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | string;
+  appliedOn: string;
+  reviewedBy?: { id: string; name: string } | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+}
+
+export interface TeacherAttendanceReportStudentRow {
+  studentId: string;
+  rollNumber?: number | null;
+  admissionNumber: string;
+  name: string;
+  totalMarked: number;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  excusedCount: number;
+  presentPercentage: number;
+  absentPercentage: number;
+}
+
+export interface TeacherAttendanceReportClassItem {
+  class: {
+    id: string;
+    name: string;
+    section?: string | null;
+    label?: string;
+  };
+  totalStudents: number;
+  totalRecords: number;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  excusedCount: number;
+  presentPercentage: number;
+  absentPercentage: number;
+  students?: TeacherAttendanceReportStudentRow[];
+}
+
+export interface TeacherAttendanceReportData {
+  period: "week" | "month";
+  label: string;
+  startDate: string;
+  endDate: string;
+  summary: {
+    totalClasses: number;
+    totalStudents: number;
+    totalRecords: number;
+    presentCount: number;
+    absentCount: number;
+    lateCount: number;
+    excusedCount: number;
+    presentPercentage: number;
+    absentPercentage: number;
+  };
+  classes: TeacherAttendanceReportClassItem[];
+}
+
+export interface TeacherDashboardOverviewData {
+  teacher: TeacherDashboardInfo;
+  dateContext: StudentDashboardDateContext;
+  academicYear?: AcademicYearSummary;
+  timetableEnabled: boolean;
+  todayClasses: {
+    totalClassesToday: number;
+    currentClass: TeacherClassSlotItem | null;
+    nextClass: TeacherClassSlotItem | null;
+    classes: TeacherClassSlotItem[];
+  };
+  missedAttendanceWarnings: {
+    lookbackStartDate: string;
+    lookbackEndDate: string;
+    count: number;
+    warnings: TeacherMissedWarningItem[];
+  };
+  pendingLeaveRequests: {
+    count: number;
+    items: TeacherLeaveRequestItem[];
+  };
+  classAttendanceReport: TeacherAttendanceReportData;
+}
+
+export interface TeacherTodayClassesData {
+  dateContext: StudentDashboardDateContext & { nowMinutes?: number };
+  totalClassesToday: number;
+  currentClass: TeacherClassSlotItem | null;
+  nextClass: TeacherClassSlotItem | null;
+  classes: TeacherClassSlotItem[];
+}
+
+export interface TeacherWarningsData {
+  lookbackStartDate: string;
+  lookbackEndDate: string;
+  count: number;
+  warnings: TeacherMissedWarningItem[];
+}
+
+export interface TeacherRegisterStudentRow {
+  studentId: string;
+  rollNo: string;
+  name: string;
+  initials: string;
+  status: StudentAttendanceStatus;
+  note?: string | null;
+  leaveNotice?: string | null;
+}
+
+export interface TeacherAttendanceRegisterData {
+  date: string;
+  class: { id: string; name: string };
+  section: { id: string; name: string };
+  period?: { id: string; name: string } | null;
+  summary: {
+    totalStudents: number;
+    present: number;
+    absent: number;
+    late: number;
+    excused: number;
+  };
+  isSubmitted: boolean;
+  students: TeacherRegisterStudentRow[];
+}
+
+export interface GetTeacherDashboardParams {
+  reportPeriod?: "week" | "month";
+  className?: string;
+  section?: string;
+  lookbackDays?: number;
+}
+
+export interface GetTeacherWarningsParams {
+  lookbackDays?: number;
+  className?: string;
+  section?: string;
+}
+
+export interface GetTeacherRegisterParams {
+  date: string;
+  className: string;
+  section?: string;
+  periodName?: string;
+}
+
+export interface SubmitTeacherAttendancePayload {
+  date: string;
+  classId: string;
+  sectionId: string;
+  periodId?: string;
+  records: Array<{
+    studentId: string;
+    status: StudentAttendanceStatus;
+    note?: string;
+  }>;
+}
+
+export interface GetTeacherLeavesParams {
+  status?: "PENDING" | "APPROVED" | "REJECTED" | "ALL";
+  className?: string;
+  section?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface ReviewTeacherLeavePayload {
+  id: string;
+  status: "APPROVED" | "REJECTED";
+  reviewNote?: string;
+}
+
+export interface GetTeacherReportParams {
+  period?: "week" | "month";
+  date?: string;
+  year?: number;
+  month?: number;
+  className?: string;
+  section?: string;
+}
