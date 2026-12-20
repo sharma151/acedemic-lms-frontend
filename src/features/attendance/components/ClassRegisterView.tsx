@@ -3,8 +3,6 @@
 import React, { useState, useMemo } from "react";
 import {
   Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
   Search,
   Users,
   Lock,
@@ -13,13 +11,6 @@ import {
   FileText,
   Save,
 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -37,6 +28,8 @@ import {
 } from "../api";
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
+import { ClassRegisterFilterBar } from "./ClassRegisterFilterBar";
+import { useAssignedClasses } from "@/hooks/use-assigned-classes";
 
 // Avatar colors matching modern UI design tokens
 const AVATAR_COLORS = [
@@ -64,28 +57,60 @@ export const ClassRegisterView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
 
-  // Fetch Filter cascading options from backend API
-  const { data: filterOptionsData, isLoading: isLoadingFilters } = useAttendanceFilters();
-  const filterOptions: AttendanceFilterOptions = filterOptionsData || {
-    classes: [],
-    sections: [],
-    periods: [],
-  };
+  const meAssignedClasses = useAssignedClasses();
 
-  // Auto-sync initial class, section, and period from API options when loaded
+  const hasMeAssignedClasses = meAssignedClasses.length > 0;
+
+  // Fetch Filter cascading options from backend API (periods, and fallback classes if no assignedClasses)
+  const { data: filterOptionsData, isLoading: isLoadingFilters } = useAttendanceFilters();
+  const filterOptions: AttendanceFilterOptions = useMemo(
+    () =>
+      filterOptionsData || {
+        classes: [],
+        sections: [],
+        periods: [],
+      },
+    [filterOptionsData],
+  );
+
+  // Use teacher's assignedClasses from /auth/me when present; otherwise use /attendance/filters
+  const effectiveClasses = useMemo(() => {
+    if (hasMeAssignedClasses) {
+      return meAssignedClasses.map((c) => ({
+        id: c.id,
+        name: c.name?.startsWith("Grade") ? c.name : `Grade ${c.name}`,
+      }));
+    }
+    return filterOptions.classes;
+  }, [hasMeAssignedClasses, meAssignedClasses, filterOptions.classes]);
+
+  const effectiveSections = useMemo(() => {
+    if (hasMeAssignedClasses) {
+      return meAssignedClasses.map((c) => ({
+        id: c.id,
+        classId: c.id,
+        name: c.section || "Default",
+      }));
+    }
+    return filterOptions.sections;
+  }, [hasMeAssignedClasses, meAssignedClasses, filterOptions.sections]);
+
+  // Auto-sync initial class, section, and period when options load
   React.useEffect(() => {
-    if (filterOptionsData?.classes && filterOptionsData.classes.length > 0) {
-      const classExists = filterOptionsData.classes.some((c) => c.id === selectedClassId);
+    if (effectiveClasses.length > 0) {
+      const classExists = effectiveClasses.some((c) => c.id === selectedClassId);
       if (!selectedClassId || !classExists) {
-        const firstClsId = filterOptionsData.defaultClassId || filterOptionsData.classes[0].id;
+        const firstClsId =
+          (!hasMeAssignedClasses && filterOptionsData?.defaultClassId) ||
+          effectiveClasses[0].id;
         setSelectedClassId(firstClsId);
-        const matchingSec = filterOptionsData.sections?.find((s) => s.classId === firstClsId);
+        const matchingSec = effectiveSections.find((s) => s.classId === firstClsId);
         if (matchingSec) {
           setSelectedSectionId(matchingSec.id);
         }
       }
     }
-  }, [filterOptionsData, selectedClassId]);
+  }, [effectiveClasses, effectiveSections, hasMeAssignedClasses, filterOptionsData?.defaultClassId, selectedClassId]);
 
   React.useEffect(() => {
     if (!selectedPeriodId && filterOptionsData?.periods && filterOptionsData.periods.length > 0) {
@@ -95,10 +120,10 @@ export const ClassRegisterView: React.FC = () => {
 
   // Filter sections by selected class
   const availableSections = useMemo(() => {
-    return filterOptions.sections.filter(
+    return effectiveSections.filter(
       (sec) => sec.classId === selectedClassId
     );
-  }, [filterOptions.sections, selectedClassId]);
+  }, [effectiveSections, selectedClassId]);
 
   // Fetch Register Data (only enabled when valid UUIDs are present)
   const { data: registerData, isLoading: isLoadingRegister } = useAttendanceRegister(
@@ -168,7 +193,7 @@ export const ClassRegisterView: React.FC = () => {
   // Handle Class Switch
   const handleClassChange = (newClassId: string) => {
     setSelectedClassId(newClassId);
-    const matchingSec = filterOptions.sections.find((s) => s.classId === newClassId);
+    const matchingSec = effectiveSections.find((s) => s.classId === newClassId);
     if (matchingSec) {
       setSelectedSectionId(matchingSec.id);
     } else {
@@ -223,10 +248,10 @@ export const ClassRegisterView: React.FC = () => {
 
   // Active labels
   const activeClass =
-    filterOptions.classes.find((c) => c.id === selectedClassId)?.name ||
+    effectiveClasses.find((c) => c.id === selectedClassId)?.name ||
     (isLoadingFilters ? "Loading..." : "Select Class");
   const activeSection =
-    filterOptions.sections.find((s) => s.id === selectedSectionId)?.name ||
+    effectiveSections.find((s) => s.id === selectedSectionId)?.name ||
     "";
   const activePeriod =
     filterOptions.periods.find((p) => p.id === selectedPeriodId)?.name ||
@@ -303,113 +328,20 @@ export const ClassRegisterView: React.FC = () => {
         <TabsContent value="register" className="space-y-6 mt-0">
 
       {/* Cascading Filter Box */}
-      <div className="bg-card rounded-xl p-5 border border-border/80 shadow-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Date Selector */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Date
-            </label>
-            <div className="flex items-center gap-1.5 bg-background border border-input rounded-xl px-2 py-1">
-              <button
-                type="button"
-                onClick={() => {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() - 1);
-                  setSelectedDate(d.toISOString().split("T")[0]);
-                }}
-                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs font-medium text-foreground w-full focus:outline-none text-center cursor-pointer"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() + 1);
-                  setSelectedDate(d.toISOString().split("T")[0]);
-                }}
-                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Class Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Class
-            </label>
-            <Select
-              value={selectedClassId}
-              onValueChange={handleClassChange}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder={isLoadingFilters ? "Loading classes..." : "Select Class"} />
-              </SelectTrigger>
-              <SelectContent>
-                {filterOptions.classes.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id} className="text-xs">
-                    {cls.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Section Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Section
-            </label>
-            <Select
-              value={selectedSectionId}
-              onValueChange={setSelectedSectionId}
-              disabled={availableSections.length === 0}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder={availableSections.length === 0 ? "No sections" : "Select Section"} />
-              </SelectTrigger>
-              <SelectContent>
-                {availableSections.map((sec) => (
-                  <SelectItem key={sec.id} value={sec.id} className="text-xs">
-                    {sec.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Period Select */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
-              Period / Session
-            </label>
-            <Select
-              value={selectedPeriodId}
-              onValueChange={setSelectedPeriodId}
-            >
-              <SelectTrigger className="w-full bg-background border-input rounded-xl text-xs">
-                <SelectValue placeholder="Select Period" />
-              </SelectTrigger>
-              <SelectContent>
-                {filterOptions.periods.map((p) => (
-                  <SelectItem key={p.id} value={p.id} className="text-xs">
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
+      <ClassRegisterFilterBar
+        selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
+        selectedClassId={selectedClassId}
+        onClassChange={handleClassChange}
+        selectedSectionId={selectedSectionId}
+        onSectionChange={setSelectedSectionId}
+        selectedPeriodId={selectedPeriodId}
+        onPeriodChange={setSelectedPeriodId}
+        classes={effectiveClasses}
+        availableSections={availableSections}
+        periods={filterOptions.periods}
+        isLoadingFilters={isLoadingFilters}
+      />
 
       {/* Roster Controls: Search + Filter Pills + Quick Actions */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">

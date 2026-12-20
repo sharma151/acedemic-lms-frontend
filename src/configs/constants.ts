@@ -20,6 +20,28 @@ export const Role = {
 
 export type RoleType = (typeof Role)[keyof typeof Role];
 
+export function isSuperAdminRole(role?: string | null): boolean {
+  if (!role) return false;
+  const normalized = role.trim().toLowerCase();
+  return (
+    role === Role.SUPER_ADMIN ||
+    normalized === "super admin" ||
+    normalized === "super-admin" ||
+    normalized === "superadmin"
+  );
+}
+
+export function isInstitutionAdminRole(role?: string | null): boolean {
+  if (!role || isSuperAdminRole(role)) return false;
+  const normalized = role.trim().toLowerCase();
+  return (
+    role === Role.INSTITUTION_ADMIN ||
+    normalized === "institution admin" ||
+    normalized === "institution-admin" ||
+    normalized === "admin"
+  );
+}
+
 export const TENANT_STATUS = {
   ALL: "All",
   Active: "active",

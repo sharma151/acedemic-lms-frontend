@@ -6,21 +6,38 @@ import { useGetClassSections } from "@/features/academics/api/classes";
 import { Loader2, Plus, Edit2, UserCog, Trash2, MoreVertical } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AssignSlotDialog } from "./AssignSlotDialog";
 import { AssignSubstituteDialog } from "./AssignSubstituteDialog";
+import { ScheduleFilterBar } from "./ScheduleFilterBar";
 import { TimetableSlot, Period, WorkingDay } from "../types";
 import useFilterSearch from "@/hooks/use-filter-search";
+import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
+import { useAssignedClasses } from "@/hooks/use-assigned-classes";
 
 interface ScheduleMatrixTabProps {
-  configurationId: string;
+  configurationId?: string;
 }
 
 export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) => {
+  const ability = useAppAbility();
+  const canReadConfig = ability.can("read", "TimetableConfiguration");
+  const canReadClasses = ability.can("read", "Class");
+  const canCreateSlot = ability.can("create", "Timetable");
+  const canUpdateSlot = ability.can("update", "Timetable");
+  const canDeleteSlot = ability.can("delete", "Timetable");
+  const canManageSlots = canUpdateSlot || canDeleteSlot;
+
+  // Assigned classes from /auth/me (Student: assignedClass, Teacher: assignedClasses)
+  const meAssignedClasses = useAssignedClasses();
+
+  const hasMeAssignedClasses = meAssignedClasses.length > 0;
+  const isSingleAssignedClass = meAssignedClasses.length === 1;
+  const singleAssignedClass = isSingleAssignedClass ? meAssignedClasses[0] : null;
+  const showClassSectionDropdowns = hasMeAssignedClasses || canReadClasses;
+
   const [selectedClassName, setSelectedClassName] = useState<string>("");
   const [selectedSectionId, setSelectedSectionId] = useState<string>("");
   
@@ -30,28 +47,52 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
     className: "w-full sm:w-64",
   });
 
-  const { data: config } = useGetConfiguration(configurationId);
-  const { data: days = [], isLoading: isLoadingDays } = useGetWorkingDays(configurationId);
-  const { data: periods = [], isLoading: isLoadingPeriods } = useGetPeriods(configurationId);
-  const { data: classesResponse, isLoading: isLoadingClasses } = useGetClassSections({ limit: 100 });
-  const classes = classesResponse?.data || [];
+  const { data: config } = useGetConfiguration(configurationId, {
+    enabled: canReadConfig && !!configurationId,
+  });
+  const { data: days = [], isLoading: isLoadingDays } = useGetWorkingDays(configurationId, {
+    enabled: canReadConfig && !!configurationId,
+  });
+  const { data: periods = [], isLoading: isLoadingPeriods } = useGetPeriods(configurationId, {
+    enabled: canReadConfig && !!configurationId,
+  });
+  // Only fetch institution-wide classes if user does not have assigned classes from /auth/me
+  const { data: classesResponse, isLoading: isLoadingClasses } = useGetClassSections(
+    { limit: 100 },
+    { enabled: canReadClasses && !hasMeAssignedClasses },
+  );
+  const classes = useMemo(
+    () => (hasMeAssignedClasses ? meAssignedClasses : classesResponse?.data || []),
+    [hasMeAssignedClasses, meAssignedClasses, classesResponse?.data],
+  );
 
   const uniqueClassNames = useMemo(() => {
     const names = classes.map((c) => c.name);
     return Array.from(new Set(names));
   }, [classes]);
 
+  const effectiveClassName = isSingleAssignedClass
+    ? singleAssignedClass?.name
+    : selectedClassName || undefined;
+
   const availableSections = useMemo(() => {
-    if (!selectedClassName) return [];
-    return classes.filter((c) => c.name === selectedClassName);
-  }, [classes, selectedClassName]);
+    if (!effectiveClassName) return [];
+    return classes.filter((c) => c.name === effectiveClassName);
+  }, [classes, effectiveClassName]);
 
   const selectedSectionObj = availableSections.find((s) => s.id === selectedSectionId);
 
+  const effectiveSection = isSingleAssignedClass
+    ? singleAssignedClass?.section || undefined
+    : selectedSectionObj?.section || undefined;
+  const effectiveSectionId = isSingleAssignedClass
+    ? singleAssignedClass?.id || ""
+    : selectedSectionId;
+
   const { data: matrixResponse, isLoading: isLoadingMatrix } = useGetWeeklyMatrix({
     timetableConfigurationId: configurationId,
-    className: selectedClassName || undefined,
-    section: selectedSectionObj?.section || undefined,
+    className: effectiveClassName,
+    section: effectiveSection,
     teacherName: debouncedTeacherName || undefined,
   });
 
@@ -67,7 +108,11 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
   const [substituteSlot, setSubstituteSlot] = useState<TimetableSlot | null>(null);
   const [deletingSlot, setDeletingSlot] = useState<TimetableSlot | null>(null);
 
-  if (isLoadingDays || isLoadingPeriods || isLoadingClasses) {
+  if (
+    (canReadConfig && !!configurationId && (isLoadingDays || isLoadingPeriods)) ||
+    (canReadClasses && !hasMeAssignedClasses && isLoadingClasses) ||
+    (!canReadConfig && isLoadingMatrix && !matrixResponse)
+  ) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
@@ -75,8 +120,35 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
     );
   }
 
-  const workingDays = days.filter((d) => d.isWorkingDay).sort((a, b) => a.displayOrder - b.displayOrder);
-  const sortedPeriods = [...periods].sort((a, b) => a.displayOrder - b.displayOrder);
+  const resolvedDays =
+    days.length > 0
+      ? days
+      : matrixResponse?.configDays?.length
+      ? matrixResponse.configDays
+      : (matrixResponse?.days || []).map((d, idx) => ({
+          id: d.day,
+          configurationId: configurationId || "",
+          day: d.day as WorkingDay["day"],
+          label: d.day,
+          isWorkingDay: true,
+          displayOrder: idx,
+          createdAt: "",
+          updatedAt: "",
+        }));
+
+  const resolvedPeriods =
+    periods.length > 0
+      ? periods
+      : matrixResponse?.configPeriods?.length
+      ? matrixResponse.configPeriods
+      : matrixResponse?.days?.[0]?.periods || [];
+
+  const workingDays = resolvedDays
+    .filter((d) => d.isWorkingDay)
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const sortedPeriods = [...resolvedPeriods].sort(
+    (a, b) => a.displayOrder - b.displayOrder,
+  );
 
   if (workingDays.length === 0 || sortedPeriods.length === 0) {
     return (
@@ -110,58 +182,23 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
 
   return (
     <div className="mt-4 space-y-4 pb-4 w-full min-w-0">
-      <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
-        <div className=" items-center gap-3">
-          <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Class:</span>
-          <Select 
-            value={selectedClassName} 
-            onValueChange={(val) => {
-              setSelectedClassName(val);
-              setSelectedSectionId("");
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-48 bg-white">
-              <SelectValue placeholder="Select a class" />
-            </SelectTrigger>
-            <SelectContent>
-              {uniqueClassNames.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <ScheduleFilterBar
+        showClassSectionDropdowns={showClassSectionDropdowns}
+        isSingleAssignedClass={isSingleAssignedClass}
+        effectiveClassName={effectiveClassName}
+        effectiveSectionId={effectiveSectionId}
+        uniqueClassNames={uniqueClassNames}
+        availableSections={availableSections}
+        onClassNameChange={(val) => {
+          setSelectedClassName(val);
+          setSelectedSectionId("");
+        }}
+        onSectionIdChange={setSelectedSectionId}
+        renderTeacherSearch={renderTeacherSearch}
+        isLoadingMatrix={isLoadingMatrix}
+      />
 
-        <div className=" items-center gap-3">
-          <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Section:</span>
-          <Select 
-            value={selectedSectionId} 
-            onValueChange={setSelectedSectionId}
-            disabled={!selectedClassName}
-          >
-            <SelectTrigger className="w-full sm:w-48 bg-white">
-              <SelectValue placeholder="Select a section" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableSections.map((cls) => (
-                <SelectItem key={cls.id} value={cls.id}>
-                  {cls.section || "N/A"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className=" items-center gap-3">
-          <span className="text-sm font-medium text-slate-700 whitespace-nowrap">Teacher:</span>
-          {renderTeacherSearch()}
-        </div>
-
-        {isLoadingMatrix && <Loader2 className="h-4 w-4 animate-spin text-slate-400 ml-auto" />}
-      </div>
-
-      {!selectedSectionId && !debouncedTeacherName ? (
+      {showClassSectionDropdowns && !isSingleAssignedClass && !effectiveSectionId && !debouncedTeacherName ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center mt-4">
           <div className="rounded-full bg-slate-100 p-3 mb-4">
             <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -225,25 +262,31 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
                               <div className={`flex flex-col w-full h-full rounded border p-2 ${slot.teacher?.isSubstitute || slot.substituteTeacherId ? 'bg-orange-50 border-orange-200' : 'bg-white border-slate-200 shadow-sm'}`}>
                                 <div className="flex justify-between items-start">
                                   <span className="font-semibold text-xs text-slate-800 line-clamp-1">{slot.subject?.name || slot.subjectId}</span>
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" className="h-5 w-5 p-0 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 shrink-0">
-                                        <MoreVertical className="h-3 w-3" />
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-40">
-                                      <DropdownMenuItem onClick={() => handleEditSlot(slot, day, period)}>
-                                        <Edit2 className="mr-2 h-4 w-4" /> Edit
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={() => setSubstituteSlot(slot)}>
-                                        <UserCog className="mr-2 h-4 w-4" /> Substitute
-                                      </DropdownMenuItem>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeletingSlot(slot)}>
-                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
+                                  {canManageSlots && (
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" className="h-5 w-5 p-0 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 shrink-0">
+                                          <MoreVertical className="h-3 w-3" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end" className="w-40">
+                                        <Can I="update" a="Timetable">
+                                          <DropdownMenuItem onClick={() => handleEditSlot(slot, day, period)}>
+                                            <Edit2 className="mr-2 h-4 w-4" /> Edit
+                                          </DropdownMenuItem>
+                                          <DropdownMenuItem onClick={() => setSubstituteSlot(slot)}>
+                                            <UserCog className="mr-2 h-4 w-4" /> Substitute
+                                          </DropdownMenuItem>
+                                        </Can>
+                                        <Can I="delete" a="Timetable">
+                                          <DropdownMenuSeparator />
+                                          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeletingSlot(slot)}>
+                                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                          </DropdownMenuItem>
+                                        </Can>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  )}
                                 </div>
                                 <div className="mt-1 text-[11px] text-slate-500 truncate">
                                   {slot.teacher?.isSubstitute || slot.substituteTeacherId ? (
@@ -259,7 +302,7 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
                                   {slot.remark && <span className="text-[10px] text-slate-400 truncate ml-1 max-w-[50px]">{slot.remark}</span>}
                                 </div>
                               </div>
-                            ) : (
+                            ) : canCreateSlot ? (
                               <button 
                                 onClick={() => handleEmptyCellClick(day, period)}
                                 className="w-full h-full min-h-[70px] rounded border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400 hover:text-teal-600 hover:border-teal-300 hover:bg-teal-50/50 transition-colors cursor-pointer group/btn"
@@ -267,6 +310,10 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
                                 <Plus className="w-4 h-4 mb-1 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                                 <span className="text-xs font-medium">Available Slot</span>
                               </button>
+                            ) : (
+                              <div className="w-full h-full min-h-[70px] rounded border border-dashed border-slate-100 bg-slate-50/40 flex items-center justify-center text-slate-300 text-xs">
+                                —
+                              </div>
                             )}
                           </div>
                         );

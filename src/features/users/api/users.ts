@@ -2,7 +2,32 @@ import { apiClient } from "@/lib/api-client";
 import { AddUserFormData, UpdateUserFormData } from "../schemas/userSchemas";
 
 export const addUserApi = async (data: AddUserFormData): Promise<unknown> => {
-  const response = await apiClient.post("/users", data);
+  const isParent = data.roleName.trim().toLowerCase() === "parent";
+
+  const payload: Record<string, unknown> = {
+    email: data.email,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    roleName: data.roleName,
+    password: data.password,
+  };
+
+  if (isParent && data.student) {
+    const studentPayload: Record<string, unknown> = {
+      name: data.student.name?.trim(),
+      class: data.student.class?.trim(),
+      rollNo: Number(data.student.rollNo),
+    };
+    if (data.student.sec?.trim()) {
+      studentPayload.sec = data.student.sec.trim();
+    }
+    if (data.student.relationship?.trim()) {
+      studentPayload.relationship = data.student.relationship.trim();
+    }
+    payload.student = studentPayload;
+  }
+
+  const response = await apiClient.post("/users", payload);
   return response.data;
 };
 

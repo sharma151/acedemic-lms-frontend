@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, unwrapApiResponse } from "@/lib/api-client";
 import { QUERY_KEYS } from "@/configs/querykey";
 import {
   DashboardSummaryData,
@@ -10,22 +10,13 @@ import {
   GetPendingInstitutionsParams,
 } from "../types";
 
-// Helper to unwrap standard backend responses: { success, statusCode, message, data, metadata }
-function unwrapResponse<T>(res: { data: any }): T {
-  const body = res.data;
-  if (body && typeof body === "object" && "data" in body) {
-    return body.data as T;
-  }
-  return body as T;
-}
-
 // 1. Dashboard Metric Cards Summary
 // GET /api/v1/dashboard/summary
 export const getDashboardSummary = async (
   params?: GetDashboardSummaryParams
 ): Promise<DashboardSummaryData> => {
   const res = await apiClient.get<any>("/dashboard/summary", { params });
-  return unwrapResponse<DashboardSummaryData>(res);
+  return unwrapApiResponse<DashboardSummaryData>(res);
 };
 
 export const useDashboardSummary = (
@@ -46,7 +37,7 @@ export const getEnrollmentTrends = async (
   params?: GetEnrollmentTrendsParams
 ): Promise<EnrollmentTrendsData> => {
   const res = await apiClient.get<any>("/dashboard/charts/enrollment-trends", { params });
-  return unwrapResponse<EnrollmentTrendsData>(res);
+  return unwrapApiResponse<EnrollmentTrendsData>(res);
 };
 
 export const useEnrollmentTrends = (

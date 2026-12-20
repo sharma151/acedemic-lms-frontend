@@ -148,18 +148,25 @@ export const deletePeriod = async ({ configurationId, periodId }: { configuratio
 
 // --- React Query Hooks ---
 
-export const useGetConfigurations = (params?: GetConfigurationsParams) => {
+export const useGetConfigurations = (
+  params?: GetConfigurationsParams,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.TIMETABLE_CONFIGURATIONS, params],
     queryFn: () => getConfigurations(params),
+    enabled: options?.enabled,
   });
 };
 
-export const useGetConfiguration = (id?: string) => {
+export const useGetConfiguration = (
+  id?: string,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.TIMETABLE_CONFIGURATIONS, id],
     queryFn: () => getConfiguration(id!),
-    enabled: !!id,
+    enabled: (options?.enabled ?? true) && !!id,
   });
 };
 
@@ -188,11 +195,14 @@ export const useDeleteConfiguration = () => {
 };
 
 // Days Hooks
-export const useGetWorkingDays = (configurationId?: string) => {
+export const useGetWorkingDays = (
+  configurationId?: string,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.TIMETABLE_CONFIGURATION_DAYS, configurationId],
     queryFn: () => getWorkingDays(configurationId!),
-    enabled: !!configurationId,
+    enabled: (options?.enabled ?? true) && !!configurationId,
   });
 };
 
@@ -221,11 +231,14 @@ export const useDeleteWorkingDay = (configurationId?: string) => {
 };
 
 // Periods Hooks
-export const useGetPeriods = (configurationId?: string) => {
+export const useGetPeriods = (
+  configurationId?: string,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.TIMETABLE_CONFIGURATION_PERIODS, configurationId],
     queryFn: () => getPeriods(configurationId!),
-    enabled: !!configurationId,
+    enabled: (options?.enabled ?? true) && !!configurationId,
   });
 };
 

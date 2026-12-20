@@ -25,7 +25,6 @@ export function RegisterForm() {
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     try {
-      console.log('Register attempt:', data);
       await new Promise(resolve => setTimeout(resolve, 1000));
       // In real implementation:
       // await apiClient.post('/auth/register', data)

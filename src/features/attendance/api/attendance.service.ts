@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api-client";
+import { apiClient, unwrapApiResponse as unwrapData } from "@/lib/api-client";
 import {
   AttendanceFilterOptions,
   FilterSectionOption,
@@ -15,14 +15,6 @@ import {
   ChronicAbsenteeismStudent,
   RemindTeacherPayload,
 } from "../types";
-
-// Helper to unwrap standard backend envelope
-function unwrapData<T>(response: { data: any }): T {
-  if (response?.data && typeof response.data === "object" && "data" in response.data) {
-    return response.data.data as T;
-  }
-  return response?.data as T;
-}
 
 // Helper to determine if a string is a valid UUID
 function isUuid(str?: string | null): boolean {

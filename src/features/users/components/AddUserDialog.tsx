@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +35,9 @@ import { AddUserSchema, AddUserFormData } from "../schemas/userSchemas";
 import { addUserApi } from "../api/users";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { Role } from "@/configs/constants";
+import { useGetRoles } from "@/features/roles/api/roles";
+import { useAppAbility } from "@/components/providers/AbilityProvider";
+import { ParentStudentFields } from "./ParentStudentFields";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 
 export function AddUserDialog({
@@ -48,7 +50,13 @@ export function AddUserDialog({
   const [open, setOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { addNotification } = useNotifications();
-  const queryClient = useQueryClient();
+
+  const ability = useAppAbility();
+  const { data: rolesResponse } = useGetRoles(
+    undefined,
+    { enabled: open && ability.can("manage", "Role") },
+  );
+  const roles = rolesResponse?.data || [];
 
   const form = useForm<AddUserFormData>({
     resolver: zodResolver(AddUserSchema),
@@ -58,8 +66,18 @@ export function AddUserDialog({
       email: "",
       roleName: "",
       password: "",
+      student: {
+        name: "",
+        class: "",
+        sec: "",
+        rollNo: "",
+        relationship: "",
+      },
     },
   });
+
+  const selectedRoleName = form.watch("roleName");
+  const isParentRole = selectedRoleName?.trim().toLowerCase() === "parent";
 
   const mutation = useCustomMutation({
     service: addUserApi,
@@ -88,7 +106,7 @@ export function AddUserDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-106.25">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add User</DialogTitle>
           <DialogDescription>
@@ -155,8 +173,13 @@ export function AddUserDialog({
                 <FormItem>
                   <FormLabel>Role</FormLabel>
                   <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    onValueChange={(val) => {
+                      field.onChange(val);
+                      if (val.trim().toLowerCase() !== "parent") {
+                        form.clearErrors("student");
+                      }
+                    }}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -164,25 +187,39 @@ export function AddUserDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value={Role.INSTITUTION_ADMIN}>
-                        {Role.INSTITUTION_ADMIN}
-                      </SelectItem>
-                      <SelectItem value={Role.TEACHER}>
-                        {Role.TEACHER}
-                      </SelectItem>
-                      <SelectItem value={Role.STUDENT}>
-                        {Role.STUDENT}
-                      </SelectItem>
-                      <SelectItem value={Role.PARENT}>{Role.PARENT}</SelectItem>
-                      <SelectItem value={Role.ACCOUNTANT}>
-                        {Role.ACCOUNTANT}
-                      </SelectItem>
+                      {roles.length > 0 ? (
+                        roles.map((r) => (
+                          <SelectItem key={r.id} value={r.name}>
+                            {r.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <>
+                          <SelectItem value={Role.INSTITUTION_ADMIN}>
+                            {Role.INSTITUTION_ADMIN}
+                          </SelectItem>
+                          <SelectItem value={Role.TEACHER}>
+                            {Role.TEACHER}
+                          </SelectItem>
+                          <SelectItem value={Role.STUDENT}>
+                            {Role.STUDENT}
+                          </SelectItem>
+                          <SelectItem value={Role.PARENT}>
+                            {Role.PARENT}
+                          </SelectItem>
+                          <SelectItem value={Role.ACCOUNTANT}>
+                            {Role.ACCOUNTANT}
+                          </SelectItem>
+                        </>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            {isParentRole && <ParentStudentFields form={form} />}
 
             <FormField
               control={form.control}

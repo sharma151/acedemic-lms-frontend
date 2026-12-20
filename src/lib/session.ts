@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import Cookies from 'js-cookie';
+import type { CaslRule } from './ability';
+import type { AssignedClassInfo } from '@/features/auth/api/auth';
 
 export interface User {
   id: string;
@@ -8,7 +10,11 @@ export interface User {
   lastName?: string;
   name?: string;
   role?: string;
+  roleId?: string;
   tenantId?: string | null;
+  rules?: CaslRule[];
+  assignedClass?: AssignedClassInfo | null;
+  assignedClasses?: AssignedClassInfo[];
 }
 
 interface SessionState {
@@ -92,3 +98,20 @@ export const useSession = create<SessionState>()((set) => ({
 }));
 
 export const getSessionState = () => useSession.getState();
+
+/**
+ * Merges and deduplicates `assignedClasses` and `assignedClass` from `/auth/me`.
+ */
+export function getAssignedClasses(
+  user?: Pick<User, "assignedClass" | "assignedClasses"> | null,
+): AssignedClassInfo[] {
+  if (!user) return [];
+  const list: AssignedClassInfo[] = [];
+  if (Array.isArray(user.assignedClasses)) {
+    list.push(...user.assignedClasses);
+  }
+  if (user.assignedClass && !list.some((c) => c.id === user.assignedClass?.id)) {
+    list.push(user.assignedClass);
+  }
+  return list;
+}

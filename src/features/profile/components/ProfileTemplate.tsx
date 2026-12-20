@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { useGetProfile } from "../api/get-profile";
 import { useFormatDate } from "@/hooks/use-format-date";
+import { getAssignedClasses } from "@/lib/session";
 import {
   Card,
   CardContent,
@@ -10,6 +12,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Loader2,
   User,
@@ -18,6 +21,11 @@ import {
   Clock,
   ShieldCheck,
   School,
+  GraduationCap,
+  BookOpen,
+  Hash,
+  CheckCircle2,
+  Link2,
 } from "lucide-react";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -25,6 +33,10 @@ import { Button } from "@/components/ui/button";
 export function ProfileTemplate() {
   const { data: profileResponse, isLoading, isError } = useGetProfile();
   const { formatDate } = useFormatDate();
+  const [avatarError, setAvatarError] = useState(false);
+
+  const profile = profileResponse?.data;
+  const assignedClassList = getAssignedClasses(profile);
 
   if (isLoading) {
     return (
@@ -34,7 +46,7 @@ export function ProfileTemplate() {
     );
   }
 
-  if (isError || !profileResponse?.data) {
+  if (isError || !profile) {
     return (
       <div className="flex flex-1 items-center justify-center h-[50vh] flex-col gap-4 text-center">
         <h3 className="text-xl font-bold text-destructive">
@@ -47,13 +59,14 @@ export function ProfileTemplate() {
     );
   }
 
-  const profile = profileResponse.data;
   const fullName =
     `${profile?.firstName || ""} ${profile?.lastName || ""}`.trim() ||
     profile?.email;
 
+  const showAvatar = !!profile.avatarUrl && !avatarError;
+
   return (
-    <div className="flex flex-col flex-1 space-y-6   max-w-5xl mx-auto w-full">
+    <div className="flex flex-col flex-1 space-y-6 max-w-5xl mx-auto w-full">
       <div>
         <h2 className="text-3xl font-bold tracking-tight">Personal Profile</h2>
         <p className="text-muted-foreground mt-1">
@@ -66,12 +79,14 @@ export function ProfileTemplate() {
         <Card className="col-span-1 shadow-sm border-border h-fit">
           <CardContent className="p-6 flex flex-col items-center text-center">
             <div className="h-24 w-24 relative rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold overflow-hidden border-4 border-background shadow-sm mb-4">
-              {profile.avatarUrl ? (
+              {showAvatar ? (
                 <Image
-                  src={profile.avatarUrl}
-                  alt="Avatar"
+                  src={profile.avatarUrl!}
+                  alt={fullName || "Avatar"}
                   width={96}
                   height={96}
+                  unoptimized
+                  onError={() => setAvatarError(true)}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -146,6 +161,7 @@ export function ProfileTemplate() {
                   </span>
                 </div>
               </div>
+
               {profile.role !== "Super Admin" && (
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -157,8 +173,36 @@ export function ProfileTemplate() {
                   </p>
                 </div>
               )}
-              <div className=" sm:col-span-2 flex  items-center gap-10  text-sm ">
-                <div className="space-y-1 sm:col-span-2 ">
+
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <Link2 className="h-4 w-4" />
+                  Google Account
+                </div>
+                {profile.googleId ? (
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300"
+                    >
+                      Linked
+                    </Badge>
+                    <span
+                      className="text-xs font-mono text-muted-foreground truncate max-w-[160px]"
+                      title={profile.googleId}
+                    >
+                      {profile.googleId}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Not linked
+                  </p>
+                )}
+              </div>
+
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-10 text-sm">
+                <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                     <Calendar className="h-4 w-4" />
                     Member Since
@@ -168,7 +212,7 @@ export function ProfileTemplate() {
                   </p>
                 </div>
 
-                <div className="space-y-1 sm:col-span-2">
+                <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                     <Clock className="h-4 w-4" />
                     Last Login
@@ -182,6 +226,123 @@ export function ProfileTemplate() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Assigned Classes & Academic Session Section (Student / Teacher) */}
+      {assignedClassList.length > 0 && (
+        <Card className="shadow-sm border-border">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5 text-primary" />
+                  {assignedClassList.length > 1
+                    ? "Assigned Classes & Academic Sessions"
+                    : "Assigned Class & Academic Session"}
+                </CardTitle>
+                <CardDescription>
+                  {assignedClassList.length > 1
+                    ? "Classes, sections, and active academic sessions assigned to your profile."
+                    : "Your enrolled class, section, roll number, and active academic session."}
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="font-mono text-xs">
+                {assignedClassList.length}{" "}
+                {assignedClassList.length === 1 ? "Class" : "Classes"}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {assignedClassList.map((cls) => {
+                const year = cls.academicYear;
+                const isActiveSession =
+                  year?.status?.toUpperCase() === "ACTIVE";
+
+                return (
+                  <div
+                    key={cls.id}
+                    className="rounded-lg border border-border/80 bg-muted/20 p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <BookOpen className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-semibold text-base text-foreground">
+                              Class {cls.name}
+                            </h4>
+                            {cls.section && (
+                              <Badge variant="secondary" className="text-xs">
+                                Section {cls.section}
+                              </Badge>
+                            )}
+                          </div>
+                          {cls.rollNumber !== undefined &&
+                            cls.rollNumber !== null && (
+                              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                                <Hash className="h-3 w-3" />
+                                Roll Number:{" "}
+                                <span className="font-semibold text-foreground">
+                                  {cls.rollNumber}
+                                </span>
+                              </div>
+                            )}
+                        </div>
+                      </div>
+
+                      {year && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            variant="outline"
+                            className={
+                              isActiveSession
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300"
+                                : "border-slate-200 bg-slate-50 text-slate-700"
+                            }
+                          >
+                            {isActiveSession && (
+                              <CheckCircle2 className="h-3 w-3 mr-1" />
+                            )}
+                            {year.status}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+
+                    {year && (
+                      <div className="pt-2 border-t border-border/60 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5" />
+                          <span>
+                            Academic Year:{" "}
+                            <span className="font-semibold text-foreground">
+                              {year.name}
+                            </span>
+                          </span>
+                          {year.isCurrent && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] h-4 px-1.5 border-primary/30 text-primary bg-primary/5"
+                            >
+                              Current Session
+                            </Badge>
+                          )}
+                        </div>
+                        <span>
+                          {formatDate(year.startDate)} –{" "}
+                          {formatDate(year.endDate)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

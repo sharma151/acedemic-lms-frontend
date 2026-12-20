@@ -21,6 +21,7 @@ import { useStudents } from "../api/students";
 import { StudentFormDialog } from "./StudentFormDialog";
 import { useGetAcademicYears } from "@/features/academics/api/years";
 import { useGetClassSections } from "@/features/academics/api/classes";
+import { Can } from "@/components/providers/AbilityProvider";
 
 interface StudentsPageTemplateProps {
   title: string;
@@ -165,12 +166,14 @@ export const StudentsPageTemplate = ({
           <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
           <p className="text-muted-foreground mt-1">{description}</p>
         </div>
-        <Button
-          onClick={() => setIsDialogOpen(true)}
-          className="bg-primary text-primary-foreground"
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add Student
-        </Button>
+        <Can I="create" a="Student">
+          <Button
+            onClick={() => setIsDialogOpen(true)}
+            className="bg-primary text-primary-foreground"
+          >
+            <Plus className="mr-2 h-4 w-4" /> Add Student
+          </Button>
+        </Can>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 py-4 bg-slate-50 p-4 rounded-lg border border-slate-100">

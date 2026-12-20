@@ -121,10 +121,14 @@ export const unlinkParent = async ({
 
 // --- Hooks ---
 
-export const useStudents = (filters: GetStudentsFilters = {}) => {
+export const useStudents = (
+  filters: GetStudentsFilters = {},
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: [QUERY_KEYS.STUDENTS, filters],
     queryFn: () => getStudents(filters),
+    enabled: options?.enabled,
   });
 };
 

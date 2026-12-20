@@ -1,5 +1,7 @@
 // No React Query hooks in this file
-import { apiClient } from "@/lib/api-client";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient, unwrapApiResponse } from "@/lib/api-client";
+import { QUERY_KEYS } from "@/configs/querykey";
 import { SuccessResponseInterface } from "@/types/api";
 import { TENANT_STATUS } from "@/configs/constants";
 import { RegisterTenantUserFormData } from "../schemas/tenantUserSchema";
@@ -113,6 +115,26 @@ export const getTenantById = async (
 ): Promise<SuccessResponseInterface<DetailedTenantData>> => {
   const response = await apiClient.get(`/tenants/${id}`);
   return response.data;
+};
+
+export interface TenantDropdownItem {
+  id: string;
+  schoolName: string;
+}
+
+export const getTenantsDropdown = async (): Promise<TenantDropdownItem[]> => {
+  const response = await apiClient.get<any>("/tenants/dropdown");
+  const data = unwrapApiResponse<TenantDropdownItem[]>(response);
+  return Array.isArray(data) ? data : [];
+};
+
+export const useTenantsDropdown = (options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.TENANTS_DROPDOWN],
+    queryFn: getTenantsDropdown,
+    enabled: options?.enabled,
+    staleTime: 5 * 60 * 1000,
+  });
 };
 
 export const registerTenantUserApi = async (

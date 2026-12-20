@@ -9,8 +9,11 @@ import { useQueryParam } from "@/hooks/use-query-params";
 import { useGetAcademicYears } from "../api/years";
 import { AcademicYear } from "../types";
 import { AcademicYearDialog } from "./AcademicYearDialog";
+import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
 
 export const AcademicYearsTab = () => {
+  const ability = useAppAbility();
+  const canEditYear = ability.can("update", "AcademicYear");
   const searchParams = useSearchParams();
   const { setQueryParams } = useQueryParam("");
   
@@ -85,23 +88,27 @@ export const AcademicYearsTab = () => {
         return null;
       },
     },
-    {
-      header: "Actions",
-      cell: (year) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleEdit(year);
-          }}
-          className="text-teal-700 hover:text-teal-800 hover:bg-teal-50"
-        >
-          <Pencil className="h-4 w-4 mr-2" />
-          Edit
-        </Button>
-      ),
-    },
+    ...(canEditYear
+      ? [
+          {
+            header: "Actions",
+            cell: (year: AcademicYear) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEdit(year);
+                }}
+                className="text-teal-700 hover:text-teal-800 hover:bg-teal-50"
+              >
+                <Pencil className="h-4 w-4 mr-2" />
+                Edit
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -115,11 +122,12 @@ export const AcademicYearsTab = () => {
             Manage the academic sessions and terms for your institution.
           </p>
         </div>
-        <Button onClick={handleAdd}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add Academic Year
-        </Button>
+        <Can I="create" a="AcademicYear">
+          <Button onClick={handleAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Academic Year
+          </Button>
+        </Can>
       </div>
 
       <DataTable

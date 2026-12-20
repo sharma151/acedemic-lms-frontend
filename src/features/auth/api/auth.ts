@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import { LoginFormData } from "../schemas/authSchemas";
+import type { CaslRule } from "@/lib/ability";
 
 export type LoginResponse = {
   accessToken: string;
@@ -8,9 +9,29 @@ export type LoginResponse = {
     email: string;
     name?: string;
     role?: string;
+    roleId?: string;
     tenantId?: string | null;
+    rules?: CaslRule[];
   };
 };
+
+export interface AssignedClassAcademicYear {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  status: string;
+}
+
+export interface AssignedClassInfo {
+  id: string;
+  name: string;
+  section?: string | null;
+  academicYearId: string;
+  rollNumber?: number | null;
+  academicYear?: AssignedClassAcademicYear | null;
+}
 
 export interface AuthUser {
   avatarUrl: string | null;
@@ -26,6 +47,9 @@ export interface AuthUser {
   roleId: string;
   tenant: { id: string; name: string } | null;
   tenantId: string | null;
+  rules?: CaslRule[];
+  assignedClass?: AssignedClassInfo | null;
+  assignedClasses?: AssignedClassInfo[];
   updatedAt: string;
 }
 
