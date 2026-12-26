@@ -96,7 +96,7 @@ export function TeacherTodayClassesCard({
   }, [classes, currentClass, nextClass]);
 
   return (
-    <Card className="border-border/80 shadow-2xs flex flex-col">
+    <Card className="border-border/80 shadow-2xs flex flex-col h-full">
       <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3 space-y-0">
         <div>
           <CardTitle className="text-base flex items-center gap-2">
@@ -115,17 +115,17 @@ export function TeacherTodayClassesCard({
         )}
       </CardHeader>
 
-      <CardContent className="space-y-3 flex-1">
+      <CardContent className="space-y-3 flex-1 flex flex-col">
         {!timetableEnabled ? (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <div className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
             Timetable feature is not enabled on your institution&apos;s plan.
           </div>
         ) : displayList.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <div className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
             No classes scheduled for today.
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
             {displayList.map((item) => (
               <div
                 key={item.timetableId}

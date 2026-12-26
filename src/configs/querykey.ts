@@ -38,6 +38,7 @@ export const QUERY_KEYS = {
   TEACHER_DASHBOARD_WARNINGS: "teacher-dashboard-warnings",
   TEACHER_DASHBOARD_REGISTER: "teacher-dashboard-register",
   TEACHER_DASHBOARD_LEAVES: "teacher-dashboard-leaves",
+  TEACHER_DASHBOARD_STUDENTS_ON_LEAVE: "teacher-dashboard-students-on-leave",
   TEACHER_DASHBOARD_REPORT: "teacher-dashboard-report",
   ROLES: "roles",
   ROLE_DETAILS: "role-details",

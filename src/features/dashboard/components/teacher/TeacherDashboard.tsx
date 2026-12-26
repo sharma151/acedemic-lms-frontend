@@ -11,6 +11,7 @@ import {
 } from "./TeacherTodayClassesCard";
 import { TeacherWarningsCard } from "./TeacherWarningsCard";
 import { TeacherLeaveRequestsCard } from "./TeacherLeaveRequestsCard";
+import { TeacherStudentsOnLeaveCard } from "./TeacherStudentsOnLeaveCard";
 import { TeacherAttendanceReportCard } from "./TeacherAttendanceReportCard";
 import { TeacherRegisterDialog } from "./TeacherRegisterDialog";
 
@@ -67,7 +68,7 @@ export function TeacherDashboard() {
         onClassFilterChange={setSelectedClassKey}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
         <TeacherTodayClassesCard
           timetableEnabled={overview.timetableEnabled}
           currentDate={overview.dateContext.currentDate}
@@ -84,10 +85,17 @@ export function TeacherDashboard() {
         />
       </div>
 
-      <TeacherLeaveRequestsCard
-        classNameFilter={classNameFilter}
-        sectionFilter={sectionFilter}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+        <TeacherLeaveRequestsCard
+          classNameFilter={classNameFilter}
+          sectionFilter={sectionFilter}
+        />
+
+        <TeacherStudentsOnLeaveCard
+          classNameFilter={classNameFilter}
+          sectionFilter={sectionFilter}
+        />
+      </div>
 
       <TeacherAttendanceReportCard
         classNameFilter={classNameFilter}

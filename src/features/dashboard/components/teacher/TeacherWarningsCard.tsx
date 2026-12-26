@@ -30,7 +30,7 @@ export function TeacherWarningsCard({
   onMarkMissed,
 }: TeacherWarningsCardProps) {
   return (
-    <Card className="border-border/80 shadow-2xs flex flex-col">
+    <Card className="border-border/80 shadow-2xs flex flex-col h-full">
       <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3 space-y-0">
         <div>
           <CardTitle className="text-base flex items-center gap-2">
