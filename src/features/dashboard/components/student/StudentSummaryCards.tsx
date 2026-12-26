@@ -98,25 +98,46 @@ export function StudentSummaryCards({
             {leaveSummary.totalLeaveRequests === 1 ? "request" : "requests"} submitted
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-            <span className="text-xs text-muted-foreground">Approved Leave</span>
-            <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-              {leaveSummary.approvedLeaveDays} days ({leaveSummary.approvedLeaveCount})
-            </span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-            <span className="text-xs text-muted-foreground">Pending Review</span>
-            <span className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-              {leaveSummary.pendingLeaveDays} days ({leaveSummary.pendingLeaveCount})
-            </span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-            <span className="text-xs text-muted-foreground">Rejected</span>
-            <span className="text-sm font-semibold text-rose-700 dark:text-rose-400">
-              {leaveSummary.rejectedLeaveDays} days ({leaveSummary.rejectedLeaveCount})
-            </span>
-          </div>
+        <CardContent className="space-y-2.5">
+          {[
+            {
+              label: "Approved Leave",
+              days: leaveSummary.approvedLeaveDays,
+              count: leaveSummary.approvedLeaveCount,
+              toneClass: "text-emerald-700 dark:text-emerald-400",
+            },
+            {
+              label: "Pending Review",
+              days: leaveSummary.pendingLeaveDays,
+              count: leaveSummary.pendingLeaveCount,
+              toneClass: "text-amber-700 dark:text-amber-400",
+            },
+            {
+              label: "Rejected",
+              days: leaveSummary.rejectedLeaveDays,
+              count: leaveSummary.rejectedLeaveCount,
+              toneClass: "text-rose-700 dark:text-rose-400",
+            },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2"
+            >
+              <span className="text-xs font-medium text-muted-foreground">
+                {item.label}
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  {item.count} {item.count === 1 ? "request" : "requests"}
+                </span>
+                <span
+                  className={`min-w-14 text-right text-sm font-semibold ${item.toneClass}`}
+                >
+                  {item.days} {item.days === 1 ? "day" : "days"}
+                </span>
+              </div>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>

@@ -9,6 +9,7 @@ import {
   Calendar,
   CalendarCheck,
   ClipboardList,
+  Bell,
 } from "lucide-react";
 import { SidebarNavItem } from "./Sidebar";
 
@@ -17,6 +18,12 @@ export const tenantNavigation: SidebarNavItem[] = [
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+    section: "Overview",
+  },
+  {
+    title: "Notifications",
+    href: "/notifications",
+    icon: Bell,
     section: "Overview",
   },
   {
@@ -97,6 +104,12 @@ export const adminNavigation: SidebarNavItem[] = [
     title: "Dashboard",
     href: "/super-admin/dashboard",
     icon: LayoutDashboard,
+    section: "Platform Management",
+  },
+  {
+    title: "Notifications",
+    href: "/super-admin/notifications",
+    icon: Bell,
     section: "Platform Management",
   },
   {

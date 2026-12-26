@@ -25,8 +25,19 @@ export interface ClassSection {
   academicYearId: string;
   name: string;
   section?: string | null;
+  classTeacherId?: string | null;
+  classTeacher?: SubjectTeacher | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TeacherListItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl?: string | null;
+  isActive?: boolean;
 }
 
 export interface SubjectTeacher {

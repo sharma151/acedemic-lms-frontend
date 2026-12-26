@@ -16,6 +16,8 @@ import type {
   GetTeacherLeavesParams,
   ReviewTeacherLeavePayload,
   GetTeacherReportParams,
+  TeacherStudentsOnLeaveData,
+  GetTeacherStudentsOnLeaveParams,
 } from "../types";
 
 // 1. Teacher Dashboard Overview
@@ -175,6 +177,7 @@ export const useReviewTeacherLeave = () => {
     queryKey: [
       [QUERY_KEYS.TEACHER_DASHBOARD],
       [QUERY_KEYS.TEACHER_DASHBOARD_LEAVES],
+      [QUERY_KEYS.TEACHER_DASHBOARD_STUDENTS_ON_LEAVE],
       [QUERY_KEYS.TEACHER_DASHBOARD_REPORT],
     ],
     service: reviewTeacherLeaveApi,
@@ -202,6 +205,30 @@ export const useTeacherAttendanceReport = (
   return useQuery({
     queryKey: [QUERY_KEYS.TEACHER_DASHBOARD_REPORT, params],
     queryFn: () => getTeacherAttendanceReport(params),
+    staleTime: 60 * 1000,
+    ...options,
+  });
+};
+
+// 9. Date-wise Students on Approved Leave (Present & Future Only)
+// GET /api/v1/dashboard/teacher/students-on-leave
+export const getTeacherStudentsOnLeave = async (
+  params?: GetTeacherStudentsOnLeaveParams,
+): Promise<TeacherStudentsOnLeaveData> => {
+  const res = await apiClient.get<unknown>(
+    "/dashboard/teacher/students-on-leave",
+    { params },
+  );
+  return unwrapApiResponse<TeacherStudentsOnLeaveData>(res);
+};
+
+export const useTeacherStudentsOnLeave = (
+  params?: GetTeacherStudentsOnLeaveParams,
+  options?: { enabled?: boolean },
+) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.TEACHER_DASHBOARD_STUDENTS_ON_LEAVE, params],
+    queryFn: () => getTeacherStudentsOnLeave(params),
     staleTime: 60 * 1000,
     ...options,
   });

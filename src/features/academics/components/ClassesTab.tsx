@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, Pencil, MoreHorizontal, Trash } from "lucide-react";
+import { Plus, Pencil, MoreHorizontal, Trash, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, ColumnDef } from "@/components/ui/data-table";
 import {
@@ -12,10 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQueryParam } from "@/hooks/use-query-params";
-import { useGetClassSections, useDeleteClassSection } from "../api/classes";
+import { useGetClassSections, useDeleteClassSection, useGetTeachers } from "../api/classes";
 import { useGetAcademicYears } from "../api/years";
 import { ClassSection } from "../types";
 import { ClassDialog } from "./ClassDialog";
+import { AssignClassTeacherDialog } from "./AssignClassTeacherDialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -29,6 +30,7 @@ import { Can, useAppAbility } from "@/components/providers/AbilityProvider";
 export const ClassesTab = () => {
   const ability = useAppAbility();
   const canManageClasses = ability.can("update", "Class") || ability.can("delete", "Class");
+  const canReadTeachers = ability.can("read", "Teacher");
   const {
     value: academicYearName,
     setValue: setAcademicYearName,
@@ -62,7 +64,21 @@ export const ClassesTab = () => {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassSection | null>(null);
+  const [assigningTeacherClass, setAssigningTeacherClass] =
+    useState<ClassSection | null>(null);
   const [deletingClass, setDeletingClass] = useState<ClassSection | null>(null);
+
+  const { data: teachers = [], isLoading: isLoadingTeachers } = useGetTeachers(
+    { limit: 100 },
+    { enabled: canReadTeachers },
+  );
+
+  const teacherMap = useMemo(() => {
+    return teachers.reduce<Record<string, string>>((acc, t) => {
+      acc[t.id] = `${t.firstName} ${t.lastName}`.trim();
+      return acc;
+    }, {});
+  }, [teachers]);
 
   const deleteMutation = useDeleteClassSection();
 
@@ -132,6 +148,23 @@ export const ClassesTab = () => {
           <span className="text-muted-foreground">Unknown</span>
         ),
     },
+    {
+      header: "Class Teacher",
+      cell: (cls) => {
+        const name = cls.classTeacher
+          ? `${cls.classTeacher.firstName} ${cls.classTeacher.lastName}`.trim()
+          : cls.classTeacherId
+          ? teacherMap[cls.classTeacherId]
+          : null;
+        return name ? (
+          <span className="font-medium text-foreground">{name}</span>
+        ) : (
+          <span className="text-muted-foreground text-sm italic">
+            Not assigned
+          </span>
+        );
+      },
+    },
     ...(canManageClasses
       ? [
           {
@@ -148,6 +181,12 @@ export const ClassesTab = () => {
                     <DropdownMenuItem onClick={() => handleEdit(cls)}>
                       <Pencil className="mr-2 h-4 w-4" />
                       Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setAssigningTeacherClass(cls)}
+                    >
+                      <UserCog className="mr-2 h-4 w-4" />
+                      Assign Class Teacher
                     </DropdownMenuItem>
                   </Can>
                   <Can I="delete" a="Class">
@@ -241,6 +280,16 @@ export const ClassesTab = () => {
           if (!open) setTimeout(() => setEditingClass(null), 300);
         }}
         classSection={editingClass}
+      />
+
+      <AssignClassTeacherDialog
+        open={!!assigningTeacherClass}
+        onOpenChange={(open) => {
+          if (!open) setTimeout(() => setAssigningTeacherClass(null), 300);
+        }}
+        classSection={assigningTeacherClass}
+        teachers={teachers}
+        isLoadingTeachers={isLoadingTeachers}
       />
 
       <ConfirmDialog

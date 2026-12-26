@@ -559,3 +559,47 @@ export interface GetTeacherReportParams {
   className?: string;
   section?: string;
 }
+
+export interface TeacherLeaveStudentItem {
+  leaveId: string;
+  studentId: string;
+  name: string;
+  admissionNumber: string;
+  rollNumber?: number | null;
+  class: {
+    id: string;
+    name: string;
+    section?: string | null;
+    label?: string;
+  };
+  type: string;
+  reason: string;
+  startDate: string;
+  endDate: string;
+  reviewedBy?: { id: string; name: string } | null;
+  reviewedAt?: string | null;
+}
+
+export interface TeacherStudentsOnLeaveDateGroup {
+  date: string;
+  day: string;
+  isToday: boolean;
+  count: number;
+  students: TeacherLeaveStudentItem[];
+}
+
+export interface TeacherStudentsOnLeaveData {
+  currentDate: string;
+  todayCount: number;
+  totalStudentsOnLeave: number;
+  totalLeaveDays: number;
+  dates: TeacherStudentsOnLeaveDateGroup[];
+}
+
+export interface GetTeacherStudentsOnLeaveParams {
+  className?: string;
+  section?: string;
+  fromDate?: string;
+  toDate?: string;
+  timezone?: string;
+}

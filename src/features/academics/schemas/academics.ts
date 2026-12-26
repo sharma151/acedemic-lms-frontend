@@ -40,3 +40,9 @@ export const assignTeacherSchema = z.object({
 });
 
 export type AssignTeacherFormData = z.infer<typeof assignTeacherSchema>;
+
+export const assignClassTeacherSchema = z.object({
+  classTeacherId: z.string().nullable().optional(),
+});
+
+export type AssignClassTeacherFormData = z.infer<typeof assignClassTeacherSchema>;

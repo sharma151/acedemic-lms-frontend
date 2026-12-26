@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
-import { ClassSection, PaginationMetadata } from "../types";
+import { apiClient, unwrapApiResponse } from "@/lib/api-client";
+import { ClassSection, PaginationMetadata, TeacherListItem } from "../types";
 import { ClassSectionFormData } from "../schemas/academics";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
@@ -129,5 +129,56 @@ export const useDeleteClassSection = () => {
     queryKey: [[QUERY_KEYS.ACADEMIC_CLASSES]],
     service: deleteClassSection,
     successMessage: "Class deleted successfully",
+  });
+};
+
+// Assign or unassign designated Class Teacher
+// PATCH /api/v1/academics/classes/{id}/class-teacher
+export const assignClassTeacher = async ({
+  id,
+  classTeacherId,
+}: {
+  id: string;
+  classTeacherId: string | null;
+}): Promise<ClassSection> => {
+  const response = await apiClient.patch<unknown>(
+    `/academics/classes/${id}/class-teacher`,
+    { classTeacherId },
+  );
+  return unwrapApiResponse<ClassSection>(response);
+};
+
+export const useAssignClassTeacher = () => {
+  return useCustomMutation<
+    { id: string; classTeacherId: string | null },
+    ClassSection
+  >({
+    queryKey: [[QUERY_KEYS.ACADEMIC_CLASSES]],
+    service: assignClassTeacher,
+    successTitle: "Class Teacher Updated",
+    successMessage: "Class teacher assignment updated successfully",
+  });
+};
+
+// List teachers for tenant
+// GET /api/v1/teachers
+export const getTeachers = async (params?: {
+  search?: string;
+  limit?: number;
+}): Promise<TeacherListItem[]> => {
+  const response = await apiClient.get<unknown>("/teachers", { params });
+  const data = unwrapApiResponse<TeacherListItem[]>(response);
+  return Array.isArray(data) ? data : [];
+};
+
+export const useGetTeachers = (
+  params?: { search?: string; limit?: number },
+  options?: { enabled?: boolean },
+) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.TEACHERS, params],
+    queryFn: () => getTeachers(params),
+    enabled: options?.enabled,
+    staleTime: 5 * 60 * 1000,
   });
 };
