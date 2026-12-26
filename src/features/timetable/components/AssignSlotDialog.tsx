@@ -28,10 +28,7 @@ import { useGetSubjectsByClass } from "@/features/academics/api/subjects";
 import { useCreateTimetableSlot, useUpdateTimetableSlot } from "../api/timetable";
 import { CreateSlotSchema, CreateSlotFormData } from "../schemas/timetable";
 import { TimetableSlot, Period, WorkingDay, TimetableConfiguration } from "../types";
-import { useSession } from "@/lib/session";
-import { useQuery } from "@tanstack/react-query";
-import { getTenantById } from "@/features/tenants/api/tenants";
-import { QUERY_KEYS } from "@/configs/querykey";
+import { useTenantTeachers } from "../hooks/use-tenant-teachers";
 
 interface AssignSlotDialogProps {
   open: boolean;
@@ -52,14 +49,7 @@ export const AssignSlotDialog = ({
   period,
   existingSlot,
 }: AssignSlotDialogProps) => {
-  const tenantId = useSession((s) => s.tenantId);
-  const { data: tenantResponse } = useQuery({
-    queryKey: [QUERY_KEYS.TENANT_DETAILS, tenantId],
-    queryFn: () => getTenantById(tenantId!),
-    enabled: !!tenantId,
-  });
-
-  const teachers = useMemo(() => tenantResponse?.data?.users?.teachers || [], [tenantResponse]);
+  const teachers = useTenantTeachers();
 
   const { data: subjectsResponse } = useGetSubjectsByClass(classId, { limit: 100 });
   const subjects = useMemo(() => subjectsResponse?.data || [], [subjectsResponse]);

@@ -18,35 +18,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStudentUpcoming } from "../../api/dashboard";
-import type { StudentScheduledClassItem, ClassLiveStatus } from "../../types";
+import type { StudentScheduledClassItem } from "../../types";
+import { ClassLiveStatusBadge } from "../ClassLiveStatusBadge";
 
 interface StudentUpcomingClassesCardProps {
   timetableEnabled: boolean;
   initialTodayClasses: StudentScheduledClassItem[];
   initialUpcomingClasses: StudentScheduledClassItem[];
-}
-
-function getLiveStatusBadge(status: ClassLiveStatus) {
-  switch (status) {
-    case "ONGOING":
-      return (
-        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px]">
-          ONGOING
-        </Badge>
-      );
-    case "UPCOMING":
-      return (
-        <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30 text-[10px]">
-          UPCOMING
-        </Badge>
-      );
-    default:
-      return (
-        <Badge variant="secondary" className="text-[10px]">
-          COMPLETED
-        </Badge>
-      );
-  }
 }
 
 export function StudentUpcomingClassesCard({
@@ -180,7 +158,7 @@ function ClassScheduleRow({ item }: { item: StudentScheduledClassItem }) {
       </div>
 
       <div className="flex flex-col items-end gap-1 shrink-0">
-        {getLiveStatusBadge(item.liveStatus)}
+        <ClassLiveStatusBadge status={item.liveStatus} />
         <span className="text-[11px] font-mono text-muted-foreground">
           {item.slot}
         </span>

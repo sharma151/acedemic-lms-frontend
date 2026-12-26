@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import React from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,10 +26,7 @@ import {
 import { useAssignSubstituteTeacher } from "../api/timetable";
 import { AssignSubstituteSchema, AssignSubstituteFormData } from "../schemas/timetable";
 import { TimetableSlot } from "../types";
-import { useSession } from "@/lib/session";
-import { useQuery } from "@tanstack/react-query";
-import { getTenantById } from "@/features/tenants/api/tenants";
-import { QUERY_KEYS } from "@/configs/querykey";
+import { useTenantTeachers } from "../hooks/use-tenant-teachers";
 
 interface AssignSubstituteDialogProps {
   open: boolean;
@@ -42,14 +39,7 @@ export const AssignSubstituteDialog = ({
   onOpenChange,
   slot,
 }: AssignSubstituteDialogProps) => {
-  const tenantId = useSession((s) => s.tenantId);
-  const { data: tenantResponse } = useQuery({
-    queryKey: [QUERY_KEYS.TENANT_DETAILS, tenantId],
-    queryFn: () => getTenantById(tenantId!),
-    enabled: !!tenantId,
-  });
-
-  const teachers = useMemo(() => tenantResponse?.data?.users?.teachers || [], [tenantResponse]);
+  const teachers = useTenantTeachers();
   const mutation = useAssignSubstituteTeacher();
 
   if (!slot) return null;

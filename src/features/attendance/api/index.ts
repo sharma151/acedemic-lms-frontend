@@ -116,6 +116,14 @@ export const useLeaveRequests = (params?: {
   });
 };
 
+export const usePendingLeavesCount = () => {
+  const { data: leavesData } = useLeaveRequests();
+  if (!Array.isArray(leavesData)) return 0;
+  return leavesData.filter(
+    (l) => String(l?.status || "").toUpperCase() === "PENDING",
+  ).length;
+};
+
 export const useAttendanceOverviewStats = (date?: string) => {
   return useQuery<AttendanceOverviewStats>({
     queryKey: [QUERY_KEYS.ATTENDANCE_OVERVIEW_STATS, date],

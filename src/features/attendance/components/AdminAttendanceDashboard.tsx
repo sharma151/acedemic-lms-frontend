@@ -26,7 +26,7 @@ import {
   useAttendanceOverviewStats,
   useAttendanceDailyMatrix,
   useChronicAbsenteeism,
-  useLeaveRequests,
+  usePendingLeavesCount,
   useRemindTeacher,
   attendanceService,
 } from "../api";
@@ -50,12 +50,7 @@ export const AdminAttendanceDashboard: React.FC = () => {
   const { data: statsData } = useAttendanceOverviewStats(todayStr);
   const { data: matrixData, isLoading: isLoadingMatrix } = useAttendanceDailyMatrix(todayStr);
   const { data: chronicData, isLoading: isLoadingChronic } = useChronicAbsenteeism();
-  const { data: leavesData } = useLeaveRequests();
-
-  const pendingLeavesCount = useMemo(() => {
-    if (!Array.isArray(leavesData)) return 0;
-    return leavesData.filter((l) => String(l?.status || "").toUpperCase() === "PENDING").length;
-  }, [leavesData]);
+  const pendingLeavesCount = usePendingLeavesCount();
 
   const stats = statsData || {
     submittedClassesCount: 0,

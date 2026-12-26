@@ -19,7 +19,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useTeacherTodayClasses } from "../../api/teacher-dashboard";
-import type { TeacherClassSlotItem, ClassLiveStatus } from "../../types";
+import type { TeacherClassSlotItem } from "../../types";
+import { ClassLiveStatusBadge } from "../ClassLiveStatusBadge";
 
 export interface RegisterTarget {
   date: string;
@@ -38,29 +39,6 @@ interface TeacherTodayClassesCardProps {
     classes: TeacherClassSlotItem[];
   };
   onMarkAttendance: (target: RegisterTarget) => void;
-}
-
-function getLiveStatusBadge(status: ClassLiveStatus) {
-  switch (status) {
-    case "ONGOING":
-      return (
-        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px]">
-          ONGOING
-        </Badge>
-      );
-    case "UPCOMING":
-      return (
-        <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30 text-[10px]">
-          UPCOMING
-        </Badge>
-      );
-    default:
-      return (
-        <Badge variant="secondary" className="text-[10px]">
-          COMPLETED
-        </Badge>
-      );
-  }
 }
 
 export function TeacherTodayClassesCard({
@@ -141,7 +119,7 @@ export function TeacherTodayClassesCard({
                       Class {item.class.name}
                       {item.class.section ? ` - ${item.class.section}` : ""}
                     </Badge>
-                    {getLiveStatusBadge(item.realTimeStatus)}
+                    <ClassLiveStatusBadge status={item.realTimeStatus} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">

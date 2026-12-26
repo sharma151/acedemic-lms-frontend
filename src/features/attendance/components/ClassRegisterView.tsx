@@ -24,7 +24,7 @@ import {
   useAttendanceFilters,
   useAttendanceRegister,
   useSubmitAttendance,
-  useLeaveRequests,
+  usePendingLeavesCount,
 } from "../api";
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
@@ -143,11 +143,7 @@ export const ClassRegisterView: React.FC = () => {
   );
 
   // Leave Requests Query for pending counter
-  const { data: leavesData } = useLeaveRequests();
-  const pendingLeavesCount = useMemo(() => {
-    if (!Array.isArray(leavesData)) return 0;
-    return leavesData.filter((l) => String(l?.status || "").toUpperCase() === "PENDING").length;
-  }, [leavesData]);
+  const pendingLeavesCount = usePendingLeavesCount();
 
   const sessionKey = `${selectedClassId}|${selectedSectionId}|${selectedDate}|${selectedPeriodId}`;
 
