@@ -44,4 +44,6 @@ export const QUERY_KEYS = {
   ROLE_DETAILS: "role-details",
   ROLE_PERMISSIONS: "role-permissions",
   SYSTEM_PERMISSIONS: "system-permissions",
+  NOTIFICATIONS: "notifications",
+  NOTIFICATIONS_UNREAD_COUNT: "notifications-unread-count",
 } as const;

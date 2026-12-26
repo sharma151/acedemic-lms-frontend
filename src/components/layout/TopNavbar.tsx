@@ -3,7 +3,6 @@
 import React from "react";
 import { Role } from "@/configs/constants";
 import {
-  Bell,
   Mail,
   User,
   ChevronDown,
@@ -13,6 +12,7 @@ import {
   Shield,
   Building2,
 } from "lucide-react";
+import { NotificationBellDropdown } from "@/features/notifications";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -87,15 +87,7 @@ export function TopNavbar({ title = "Academic LMS" }: TopNavbarProps) {
           <Mail className="h-4 w-4" />
         </Button>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent/60"
-          aria-label="Notifications"
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
-        </Button>
+        <NotificationBellDropdown isSuperAdmin={isSuperAdmin} />
 
         <div className="h-4 w-px bg-border mx-1" />
 
