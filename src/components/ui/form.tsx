@@ -231,6 +231,7 @@ type FormProps<TFormValues extends FieldValues, Schema> = {
 // eslint-disable-next-line react/display-name
 const Form = forwardRef(
   <
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     Schema extends ZodType<any, any, any>,
     TFormValues extends FieldValues = z.infer<Schema>,
   >(
@@ -295,6 +296,7 @@ const Form = forwardRef(
     );
   },
 ) as unknown as (<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   Schema extends ZodType<any, any, any>,
   TFormValues extends FieldValues = z.infer<Schema>,
 >(

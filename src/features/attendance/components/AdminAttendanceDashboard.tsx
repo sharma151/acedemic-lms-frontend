@@ -10,7 +10,6 @@ import {
   Download,
   AlertTriangle,
   AlertCircle,
-  FolderOpen,
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +47,7 @@ export const AdminAttendanceDashboard: React.FC = () => {
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 
   // Real Queries to Backend (No Mock Data Fallbacks)
-  const { data: statsData, isLoading: isLoadingStats } = useAttendanceOverviewStats(todayStr);
+  const { data: statsData } = useAttendanceOverviewStats(todayStr);
   const { data: matrixData, isLoading: isLoadingMatrix } = useAttendanceDailyMatrix(todayStr);
   const { data: chronicData, isLoading: isLoadingChronic } = useChronicAbsenteeism();
   const { data: leavesData } = useLeaveRequests();
@@ -66,8 +65,8 @@ export const AdminAttendanceDashboard: React.FC = () => {
     totalStudentsPresentToday: 0,
     schoolAttendanceRate: 0,
   };
-  const matrix = matrixData || [];
-  const chronicList = chronicData || [];
+  const matrix = useMemo(() => matrixData || [], [matrixData]);
+  const chronicList = useMemo(() => chronicData || [], [chronicData]);
 
   // Remind Teacher Mutation
   const remindMutation = useRemindTeacher({

@@ -27,7 +27,7 @@ export function parseJwt(token: string): JwtPayload | null {
     );
     
     return JSON.parse(jsonPayload) as JwtPayload;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

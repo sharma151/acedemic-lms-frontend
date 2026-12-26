@@ -78,7 +78,7 @@ export const getAuthMe = async (): Promise<AuthMeResponse> => {
   return response.data;
 };
 
-export const changePassword = async (data: Record<string, any>) => {
+export const changePassword = async (data: Record<string, unknown>) => {
   const response = await apiClient.post("/auth/change-password", data);
   return response.data;
 };

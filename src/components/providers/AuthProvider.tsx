@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession, getSessionState } from "@/lib/session";
 import { getAuthMe } from "@/features/auth/api/auth";
 import { QUERY_KEYS } from "@/configs/querykey";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const isInitializing = useSession((state) => state.isInitializing);
   const initialize = useSession((state) => state.initialize);
@@ -47,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (isMounted) {
         queryClient.removeQueries({ queryKey: [QUERY_KEYS.AUTH_PROFILE] });
         clearSession();
-        window.location.href = "/login"; // Force full reload to clean any deep states
+        router.replace("/login");
       }
     };
 
@@ -59,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isMounted = false;
       window.removeEventListener("auth:unauthorized", handleUnauthorized);
     };
-  }, [initialize, clearSession, queryClient]);
+  }, [initialize, clearSession, queryClient, router]);
 
   if (isInitializing) {
     return null;

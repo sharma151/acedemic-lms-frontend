@@ -33,7 +33,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function EnrollmentChart() {
-  const { data: trendsData, isLoading } = useEnrollmentTrends({ months: 6 });
+  const { data: trendsData } = useEnrollmentTrends({ months: 6 });
 
   const chartData = useMemo(() => {
     if (trendsData?.trends && Array.isArray(trendsData.trends) && trendsData.trends.length > 0) {
@@ -41,7 +41,7 @@ export function EnrollmentChart() {
         month: t.label ? t.label.split(" ")[0] : "—",
         fullLabel: t.label || "",
         newEnrollments: Number(t.newEnrollments ?? 0),
-        upgrades: Number(t.upgrades ?? (t as any).transfers ?? 0),
+        upgrades: Number(t.upgrades ?? (t as { transfers?: number }).transfers ?? 0),
         total: Number(t.total ?? 0),
       }));
     }

@@ -23,8 +23,11 @@ Before declaring any feature, refactor, or bug fix complete in `acedemic-lms-fro
   - UI actions gated with `<Can>` or `PermissionGate`; routes configured in `navigation.ts`.
   - Restricted API queries gated with `enabled: ability.can(...)`.
 
-- [ ] **6. Clean Code & Build Verification**:
-  - No unused imports, dead code, or `console.log` statements.
+- [ ] **6. Clean Code, Linting, Duplication & Build Verification**:
+  - No unused imports, `any` types, dead code, or `console.log` statements.
+  - `npm run lint` passes with 0 errors and 0 warnings.
+  - `npm run lint:dup` passes (`jscpd` duplication < 3%).
+  - `npm run test:coverage` passes with >= 80% coverage across statements, branches, functions, and lines.
   - `npm run build` passes with zero TypeScript or compilation errors.
 
 - [ ] **7. Accessibility (WCAG 2.1 AA)**:

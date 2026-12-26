@@ -187,7 +187,10 @@ export function UpdateUserDialog({
               <FormField
                 control={form.control}
                 name="avatar"
-                render={({ field: { onChange, value: _value, ...fieldProps } }) => (
+                render={({ field: { onChange, ...fieldProps } }) => {
+                  const { value: _omit, ...inputFieldProps } = fieldProps;
+                  void _omit;
+                  return (
                   <FormItem>
                     <FormLabel>
                       Avatar{" "}
@@ -214,12 +217,13 @@ export function UpdateUserDialog({
                           const file = e.target.files?.[0];
                           onChange(file ?? undefined);
                         }}
-                        {...fieldProps}
+                        {...inputFieldProps}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
-                )}
+                  );
+                }}
               />
 
               <DialogFooter className="pt-4">

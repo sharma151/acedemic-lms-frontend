@@ -16,8 +16,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { DialogSubmitFooter } from "@/components/common/DialogSubmitFooter";
 import {
   Select,
   SelectContent,
@@ -54,7 +53,11 @@ export const SubjectDialog = ({
   const { data: classesResponse, isLoading: isLoadingClasses } =
     useGetClassSections();
 
-  const classes: any[] = classesResponse?.data || [];
+  const classes = (classesResponse?.data || []) as Array<{
+    id: string;
+    name: string;
+    section?: string | null;
+  }>;
 
   const defaultValues: SubjectFormData = {
     classId: defaultClassId || "",
@@ -136,7 +139,7 @@ export const SubjectDialog = ({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {classes.map((cls: any) => (
+                        {classes.map((cls) => (
                           <SelectItem key={cls.id} value={cls.id}>
                             {cls.name}
                             {cls.section ? ` - ${cls.section}` : ""}
@@ -242,22 +245,11 @@ export const SubjectDialog = ({
                 )}
               />
 
-              <div className="flex justify-end pt-2 space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isPending}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {isEditing ? "Save Changes" : "Create Subject"}
-                </Button>
-              </div>
+              <DialogSubmitFooter
+                onCancel={() => onOpenChange(false)}
+                isPending={isPending}
+                submitLabel={isEditing ? "Save Changes" : "Create Subject"}
+              />
             </div>
           )}
         </Form>

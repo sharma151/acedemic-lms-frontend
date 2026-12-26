@@ -253,7 +253,7 @@ export const ScheduleMatrixTab = ({ configurationId }: ScheduleMatrixTabProps) =
                       </div>
                     ) : (
                       workingDays.map((day) => {
-                        const dayValue = day.day || (day as any).code || day.label;
+                        const dayValue = day.day || (day as { code?: string }).code || day.label;
                         const slot = slots.find((s) => s.periodId === period.id && s.day?.toLowerCase() === dayValue?.toLowerCase());
 
                         return (

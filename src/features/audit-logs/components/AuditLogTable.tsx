@@ -28,7 +28,7 @@ export const AuditLogTable: React.FC = () => {
     userId: searchParams.get("userId") || undefined,
     action: searchParams.get("action") || undefined,
     entity: searchParams.get("entity") || undefined,
-    status: searchParams.get("status") as any || undefined,
+    status: (searchParams.get("status") as AuditLogItem["status"] | null) || undefined,
     startDate: searchParams.get("startDate") || undefined,
     endDate: searchParams.get("endDate") || undefined,
     search: searchParams.get("search") || undefined,

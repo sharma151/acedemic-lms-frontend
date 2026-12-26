@@ -39,7 +39,7 @@ export const RegisterUserModal = ({
 }: RegisterUserModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
 
-  const mutation = useCustomMutation<RegisterTenantUserFormData, any>({
+  const mutation = useCustomMutation<RegisterTenantUserFormData, unknown>({
     queryKey: [], // Doesn't need to invalidate anything particular unless we fetch all users
     service: registerTenantUserApi,
     successMessage: "User registered successfully",

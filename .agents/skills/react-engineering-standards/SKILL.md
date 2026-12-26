@@ -57,11 +57,14 @@ graph TD
 3. Gate background queries with `enabled: canRead...` so unauthorized roles do not trigger 403 requests.
 4. Detailed guide: [CASL RBAC & Route Guard Guide](./references/05-rbac-and-casl.md)
 
-### Phase 6: Clean Code & Accessibility (a11y) Audit
-1. Zero dead code, zero unused imports, zero lingering `console.log` statements, and proper `useEffect` cleanups.
-2. WCAG 2.1 AA Compliance: `aria-label` or `sr-only` on icon-only buttons, semantic HTML (`<button>`, `<nav>`, `<main>`), visible focus rings, and labeled form controls (`FormItem`/`FormLabel`).
-3. Detailed guide: [Clean Code & a11y Standards](./references/06-clean-code-and-a11y.md)
+### Phase 6: Clean Code, Linting, Duplication & Accessibility (a11y) Audit
+1. Zero dead code, zero unused imports, zero `any` types, zero lingering `console.log` statements, and proper `useEffect` cleanups.
+2. Enforce `npm run lint` (`eslint --max-warnings=0`) and `npm run lint:dup` (`jscpd` < 3% threshold).
+3. WCAG 2.1 AA Compliance: `aria-label` or `sr-only` on icon-only buttons, semantic HTML (`<button>`, `<nav>`, `<main>`), visible focus rings, and labeled form controls (`FormItem`/`FormLabel`).
+4. Detailed guides: [Clean Code & a11y Standards](./references/06-clean-code-and-a11y.md) & [Linting & Duplication Guide](./references/09-linting-and-duplication.md)
 
-### Phase 7: Pre-Completion Checklist Verification
-Before marking any task complete, verify all items in:
-- [Pre-Completion Checklist](./references/07-execution-checklist.md)
+### Phase 7: Testing (80% Coverage) & Pre-Completion Verification
+1. Write colocated Vitest + React Testing Library tests (`*.test.ts` / `*.test.tsx`) using `renderWithProviders` from `@/test/test-utils`.
+2. Ensure `npm run test:coverage` passes the **80%** coverage thresholds (`lines`, `branches`, `functions`, `statements`).
+3. Detailed guide: [Testing & Coverage Standards](./references/08-testing-and-coverage.md) | Example: [Colocated Test Example](./examples/colocated-test.example.test.tsx)
+4. Verify all items in [Pre-Completion Checklist](./references/07-execution-checklist.md) and ensure `.husky/pre-commit` passes (`lint-staged`, `lint:dup`, `tsc --noEmit`).

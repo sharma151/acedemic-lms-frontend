@@ -16,7 +16,7 @@ export function PendingApprovals() {
 
   const pendingList = useMemo(() => {
     return Array.isArray(pendingResponse?.data) ? pendingResponse.data : [];
-  }, [pendingResponse?.data]);
+  }, [pendingResponse]);
 
   const totalCount = pendingResponse?.metadata?.totalData ?? pendingList.length;
 

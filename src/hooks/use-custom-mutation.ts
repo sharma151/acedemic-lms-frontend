@@ -30,6 +30,7 @@ type props<T, X = unknown> = {
   service: (
     data: T,
   ) => Promise<X | SuccessResponseInterface<X> | MutationResponse<X>>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form?: UseFormReturn<any> | React.RefObject<UseFormReturn<any> | null>;
   navigateTo?: string;
   onSuccess?: (data: X) => void;
@@ -89,7 +90,7 @@ export const useCustomMutation = <T, X>({
       const actualForm = form && "current" in form ? form.current : form;
       if (actualForm) syncFormErrors(actualForm, err);
       
-      const errData = err.response?.data as any;
+      const errData = err.response?.data as { message?: string } | undefined;
       const errorMessage = errData?.message || err.message || "An error occurred";
       
       addNotification({
