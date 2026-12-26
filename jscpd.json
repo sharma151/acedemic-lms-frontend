@@ -2,6 +2,7 @@
   "threshold": 3,
   "minLines": 8,
   "minTokens": 60,
+  "silent": true,
   "reporters": ["console"],
   "ignore": [
     "**/node_modules/**",
