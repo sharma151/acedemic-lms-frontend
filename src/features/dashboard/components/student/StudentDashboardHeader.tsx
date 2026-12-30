@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { GraduationCap, Hash, Calendar, Clock } from "lucide-react";
+import { GraduationCap, Hash, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type {
@@ -16,7 +16,6 @@ interface StudentDashboardHeaderProps {
 
 export function StudentDashboardHeader({
   student,
-  dateContext,
 }: StudentDashboardHeaderProps) {
   return (
     <Card className="border-border/80 bg-card shadow-2xs">
@@ -78,17 +77,6 @@ export function StudentDashboardHeader({
           </div>
         </div>
 
-        {dateContext && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 border border-border/60 rounded-lg px-3 py-2 self-start md:self-auto">
-            <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
-            <span className="font-medium text-foreground">
-              {dateContext.currentDay}, {dateContext.currentDate}
-            </span>
-            <span className="font-mono text-[11px]">
-              ({dateContext.currentTime} {dateContext.timezone})
-            </span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

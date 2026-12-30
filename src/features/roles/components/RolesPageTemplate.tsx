@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Shield, ShieldCheck, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Shield, ShieldCheck, Lock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import useFilterSearch from "@/hooks/use-filter-search";
 import { useGetRoles } from "../api/roles";
@@ -47,11 +46,6 @@ export function RolesPageTemplate() {
     return { total, system, custom };
   }, [allRoles]);
 
-  const handleCreateNew = () => {
-    setRoleToEdit(null);
-    setIsRoleDialogOpen(true);
-  };
-
   const handleEdit = (role: Role) => {
     setRoleToEdit(role);
     setIsRoleDialogOpen(true);
@@ -82,13 +76,6 @@ export function RolesPageTemplate() {
           <p className="text-sm text-muted-foreground mt-0.5">
             Configure custom institution roles and enforce granular access control policies.
           </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button onClick={handleCreateNew} className="shadow-xs font-medium">
-            <Plus className="h-4 w-4 mr-2" />
-            Create Role
-          </Button>
         </div>
       </div>
 

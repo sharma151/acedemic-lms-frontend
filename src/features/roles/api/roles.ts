@@ -6,7 +6,6 @@ import {
   Role,
   GetRolesParams,
   GetRolesResponse,
-  CreateRolePayload,
   UpdateRolePayload,
 } from "../types";
 
@@ -51,14 +50,7 @@ export const getRoleById = async (id: string): Promise<Role> => {
   return unwrapApiResponse<Role>(response);
 };
 
-// 3. Create a new custom role
-// POST /api/v1/roles
-export const createRoleApi = async (data: CreateRolePayload): Promise<Role> => {
-  const response = await apiClient.post<unknown>("/roles", data);
-  return unwrapApiResponse<Role>(response);
-};
-
-// 4. Update a role
+// 3. Update a role
 // PATCH /api/v1/roles/{id}
 export const updateRoleApi = async ({
   id,
@@ -187,15 +179,6 @@ export const useGetRolePermissions = (
     queryKey: [QUERY_KEYS.ROLE_PERMISSIONS, roleId],
     queryFn: () => getRolePermissions(roleId as string),
     enabled: options?.enabled !== undefined ? options.enabled : !!roleId,
-  });
-};
-
-export const useCreateRole = () => {
-  return useCustomMutation<CreateRolePayload, Role>({
-    queryKey: [[QUERY_KEYS.ROLES]],
-    service: createRoleApi,
-    successTitle: "Role Created",
-    successMessage: "Role created successfully!",
   });
 };
 
