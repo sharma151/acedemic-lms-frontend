@@ -72,7 +72,8 @@ export const updateClassSection = async ({
   id: string;
   data: Partial<ClassSectionFormData>;
 }) => {
-  const { academicYearId, ...updateData } = data;
+  const { academicYearId: _academicYearId, ...updateData } = data;
+  void _academicYearId;
   const response = await apiClient.patch(`/academics/classes/${id}`, updateData);
   return response.data;
 };

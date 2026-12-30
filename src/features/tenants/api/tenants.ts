@@ -123,7 +123,7 @@ export interface TenantDropdownItem {
 }
 
 export const getTenantsDropdown = async (): Promise<TenantDropdownItem[]> => {
-  const response = await apiClient.get<any>("/tenants/dropdown");
+  const response = await apiClient.get<unknown>("/tenants/dropdown");
   const data = unwrapApiResponse<TenantDropdownItem[]>(response);
   return Array.isArray(data) ? data : [];
 };

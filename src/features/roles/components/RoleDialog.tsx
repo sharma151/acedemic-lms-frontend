@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { RoleSchema, RoleFormData } from "../schemas/roleSchemas";
-import { useCreateRole, useUpdateRole } from "../api/roles";
+import { useUpdateRole } from "../api/roles";
 import { Role } from "../types";
 
 interface RoleDialogProps {
@@ -64,40 +64,26 @@ export function RoleDialog({
     }
   }, [open, roleToEdit, form]);
 
-  const createMutation = useCreateRole();
   const updateMutation = useUpdateRole();
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const isPending = updateMutation.isPending;
 
   const onSubmit = (data: RoleFormData) => {
-    if (isEditing && roleToEdit) {
-      updateMutation.mutate(
-        {
-          id: roleToEdit.id,
-          data: {
-            name: data.name,
-            description: data.description || undefined,
-          },
-        },
-        {
-          onSuccess: () => {
-            onOpenChange(false);
-          },
-        },
-      );
-    } else {
-      createMutation.mutate(
-        {
+    if (!isEditing || !roleToEdit) return;
+    updateMutation.mutate(
+      {
+        id: roleToEdit.id,
+        data: {
           name: data.name,
           description: data.description || undefined,
         },
-        {
-          onSuccess: () => {
-            onOpenChange(false);
-          },
+      },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
         },
-      );
-    }
+      },
+    );
   };
 
   return (

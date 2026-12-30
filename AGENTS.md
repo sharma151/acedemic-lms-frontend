@@ -41,6 +41,10 @@ These guidelines apply whenever writing, modifying, refactoring, or reviewing co
 
 ## 6. Clean Code, Accessibility & Verification
 - **Keep Components Focused**: Target <150–200 lines per component; extract filter bars and fieldsets into sub-components.
-- **No Dead Code**: Zero unused imports, dead code, or `console.log` statements; clean up timers/listeners in `useEffect`.
+- **No Dead Code**: Zero unused imports, `any` types, dead code, or `console.log` statements; clean up timers/listeners in `useEffect`.
 - **Accessibility (WCAG 2.1 AA)**: Provide `aria-label` or `sr-only` on icon buttons, use semantic HTML (`<button>`, `<nav>`, `<main>`), visible focus rings, and `<FormItem>`/`<FormLabel>`.
+- **Linting, Duplication & Testing (80% Coverage)**:
+  - Run `npm run lint` (`eslint --max-warnings=0`) and `npm run lint:dup` (`jscpd` < 3% duplication).
+  - Write colocated Vitest + React Testing Library tests (`*.test.ts`/`*.test.tsx`) and verify `npm run test:coverage` meets **>= 80%** thresholds.
+  - Pre-commit hooks (`.husky/pre-commit`) run `lint-staged`, `lint:dup`, and `tsc --noEmit` automatically.
 - **Build Check**: Run `npm run build` after edits to verify TypeScript and Next.js compilation.

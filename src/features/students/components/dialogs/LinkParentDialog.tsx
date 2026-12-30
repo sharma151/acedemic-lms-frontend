@@ -88,7 +88,7 @@ export const LinkParentDialog = ({
                       <Input placeholder="Enter parent user ID" {...field} />
                     </FormControl>
                     <FormDescription>
-                      Provide the unique identifier for the parent's user account.
+                      Provide the unique identifier for the parent&apos;s user account.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

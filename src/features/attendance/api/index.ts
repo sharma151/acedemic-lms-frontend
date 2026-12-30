@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import { QUERY_KEYS } from "@/configs/querykey";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
 import { attendanceService } from "./attendance.service";
@@ -115,6 +116,14 @@ export const useLeaveRequests = (params?: {
   });
 };
 
+export const usePendingLeavesCount = () => {
+  const { data: leavesData } = useLeaveRequests();
+  if (!Array.isArray(leavesData)) return 0;
+  return leavesData.filter(
+    (l) => String(l?.status || "").toUpperCase() === "PENDING",
+  ).length;
+};
+
 export const useAttendanceOverviewStats = (date?: string) => {
   return useQuery<AttendanceOverviewStats>({
     queryKey: [QUERY_KEYS.ATTENDANCE_OVERVIEW_STATS, date],
@@ -149,7 +158,7 @@ export const useChronicAbsenteeism = (params?: {
 
 export const useSubmitAttendance = (options?: {
   onSuccess?: () => void;
-  onError?: (err: any) => void;
+  onError?: (err: AxiosError) => void;
 }) => {
   return useCustomMutation<SubmitAttendancePayload, { message: string }>({
     queryKey: [
@@ -167,7 +176,7 @@ export const useSubmitAttendance = (options?: {
 
 export const useCreateLeaveRequest = (options?: {
   onSuccess?: (data: LeaveRequest) => void;
-  onError?: (err: any) => void;
+  onError?: (err: AxiosError) => void;
 }) => {
   return useCustomMutation<CreateLeaveRequestPayload, LeaveRequest>({
     queryKey: [
@@ -184,7 +193,7 @@ export const useCreateLeaveRequest = (options?: {
 
 export const useReviewLeaveRequest = (options?: {
   onSuccess?: (data: LeaveRequest) => void;
-  onError?: (err: any) => void;
+  onError?: (err: AxiosError) => void;
 }) => {
   return useCustomMutation<ReviewLeaveRequestPayload, LeaveRequest>({
     queryKey: [
@@ -203,7 +212,7 @@ export const useReviewLeaveRequest = (options?: {
 
 export const useRemindTeacher = (options?: {
   onSuccess?: () => void;
-  onError?: (err: any) => void;
+  onError?: (err: AxiosError) => void;
 }) => {
   return useCustomMutation<RemindTeacherPayload, { message: string }>({
     service: attendanceService.remindTeacher,

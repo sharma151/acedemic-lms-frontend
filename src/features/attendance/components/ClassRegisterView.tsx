@@ -24,12 +24,13 @@ import {
   useAttendanceFilters,
   useAttendanceRegister,
   useSubmitAttendance,
-  useLeaveRequests,
+  usePendingLeavesCount,
 } from "../api";
 import { LeaveRequestsReviewSection } from "./LeaveRequestsReviewSection";
 import { AttendanceHeader } from "./AttendanceHeader";
 import { ClassRegisterFilterBar } from "./ClassRegisterFilterBar";
 import { useAssignedClasses } from "@/hooks/use-assigned-classes";
+import { formatLeaveTypeLabel } from "../utils/leave-format";
 
 // Avatar colors matching modern UI design tokens
 const AVATAR_COLORS = [
@@ -44,14 +45,17 @@ const AVATAR_COLORS = [
 ];
 
 export const ClassRegisterView: React.FC = () => {
-  // Cascading Filter States (initialized to empty until real API options load)
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [selectedSectionId, setSelectedSectionId] = useState<string>("");
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
+  // Cascading Filter States (user overrides; fallback derived from API options)
+  const [userClassId, setUserClassId] = useState<string>("");
+  const [userSectionId, setUserSectionId] = useState<string>("");
+  const [userPeriodId, setUserPeriodId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>(
     () => new Date().toISOString().split("T")[0]
   );
-  const [isSessionLocked, setIsSessionLocked] = useState<boolean>(false);
+  const [sessionLockOverrides, setSessionLockOverrides] = useState<Record<string, boolean>>({});
+  const [rosterOverrides, setRosterOverrides] = useState<
+    Record<string, Record<string, AttendanceStatus>>
+  >({});
 
   // Search & Filter Status filter
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -95,35 +99,37 @@ export const ClassRegisterView: React.FC = () => {
     return filterOptions.sections;
   }, [hasMeAssignedClasses, meAssignedClasses, filterOptions.sections]);
 
-  // Auto-sync initial class, section, and period when options load
-  React.useEffect(() => {
-    if (effectiveClasses.length > 0) {
-      const classExists = effectiveClasses.some((c) => c.id === selectedClassId);
-      if (!selectedClassId || !classExists) {
-        const firstClsId =
-          (!hasMeAssignedClasses && filterOptionsData?.defaultClassId) ||
-          effectiveClasses[0].id;
-        setSelectedClassId(firstClsId);
-        const matchingSec = effectiveSections.find((s) => s.classId === firstClsId);
-        if (matchingSec) {
-          setSelectedSectionId(matchingSec.id);
-        }
-      }
+  // Derive active class, section, and period without setState-in-effect
+  const selectedClassId = useMemo(() => {
+    if (effectiveClasses.length === 0) return "";
+    if (userClassId && effectiveClasses.some((c) => c.id === userClassId)) {
+      return userClassId;
     }
-  }, [effectiveClasses, effectiveSections, hasMeAssignedClasses, filterOptionsData?.defaultClassId, selectedClassId]);
-
-  React.useEffect(() => {
-    if (!selectedPeriodId && filterOptionsData?.periods && filterOptionsData.periods.length > 0) {
-      setSelectedPeriodId(filterOptionsData.defaultPeriodId || filterOptionsData.periods[0].id);
-    }
-  }, [filterOptionsData, selectedPeriodId]);
-
-  // Filter sections by selected class
-  const availableSections = useMemo(() => {
-    return effectiveSections.filter(
-      (sec) => sec.classId === selectedClassId
+    return (
+      (!hasMeAssignedClasses && filterOptionsData?.defaultClassId) ||
+      effectiveClasses[0].id
     );
+  }, [effectiveClasses, userClassId, hasMeAssignedClasses, filterOptionsData?.defaultClassId]);
+
+  const availableSections = useMemo(() => {
+    return effectiveSections.filter((sec) => sec.classId === selectedClassId);
   }, [effectiveSections, selectedClassId]);
+
+  const selectedSectionId = useMemo(() => {
+    if (availableSections.length === 0) return "";
+    if (userSectionId && availableSections.some((s) => s.id === userSectionId)) {
+      return userSectionId;
+    }
+    return availableSections[0].id;
+  }, [availableSections, userSectionId]);
+
+  const selectedPeriodId = useMemo(() => {
+    if (userPeriodId) return userPeriodId;
+    if (filterOptionsData?.periods && filterOptionsData.periods.length > 0) {
+      return filterOptionsData.defaultPeriodId || filterOptionsData.periods[0].id;
+    }
+    return "";
+  }, [userPeriodId, filterOptionsData]);
 
   // Fetch Register Data (only enabled when valid UUIDs are present)
   const { data: registerData, isLoading: isLoadingRegister } = useAttendanceRegister(
@@ -137,68 +143,71 @@ export const ClassRegisterView: React.FC = () => {
   );
 
   // Leave Requests Query for pending counter
-  const { data: leavesData } = useLeaveRequests();
-  const pendingLeavesCount = useMemo(() => {
-    if (!Array.isArray(leavesData)) return 0;
-    return leavesData.filter((l) => String(l?.status || "").toUpperCase() === "PENDING").length;
-  }, [leavesData]);
+  const pendingLeavesCount = usePendingLeavesCount();
 
-  // Roster local state for live edits & marking
-  const [roster, setRoster] = useState<AttendanceStudentRow[]>([]);
+  const sessionKey = `${selectedClassId}|${selectedSectionId}|${selectedDate}|${selectedPeriodId}`;
 
-  // Sync roster and lock state when remote query updates
-  React.useEffect(() => {
-    if (registerData) {
-      if (registerData.students) {
-        setRoster(registerData.students);
-      }
-      setIsSessionLocked(Boolean(registerData.isLocked));
-    }
-  }, [registerData]);
+  const isSessionLocked =
+    sessionLockOverrides[sessionKey] ?? Boolean(registerData?.isLocked);
+
+  const setIsSessionLocked = (locked: boolean) => {
+    setSessionLockOverrides((prev) => ({ ...prev, [sessionKey]: locked }));
+  };
+
+  // Derive roster from remote query + local edits
+  const roster: AttendanceStudentRow[] = useMemo(() => {
+    const base = registerData?.students || [];
+    const overrides = rosterOverrides[sessionKey];
+    if (!overrides) return base;
+    return base.map((s) =>
+      overrides[s.studentId] ? { ...s, status: overrides[s.studentId] } : s,
+    );
+  }, [registerData?.students, rosterOverrides, sessionKey]);
 
   // Submit Mutation
   const submitMutation = useSubmitAttendance({
     onSuccess: () => {
-      setIsSessionLocked(true);
+      setSessionLockOverrides((prev) => ({ ...prev, [sessionKey]: true }));
     },
   });
 
   // Status Change Handler
   const handleStatusChange = (studentId: string, newStatus: AttendanceStatus) => {
     if (isSessionLocked) return;
-    setRoster((prev) =>
-      prev.map((s) => {
-        if (s.studentId === studentId) {
-          if (s.approvedLeave?.status === "APPROVED") {
-            return s;
-          }
-          return { ...s, status: newStatus };
-        }
-        return s;
-      })
-    );
+    const student = roster.find((s) => s.studentId === studentId);
+    if (student?.approvedLeave?.status === "APPROVED") return;
+    setRosterOverrides((prev) => ({
+      ...prev,
+      [sessionKey]: {
+        ...(prev[sessionKey] || {}),
+        [studentId]: newStatus,
+      },
+    }));
   };
 
   // Mark all as Present shortcut
   const handleMarkAllPresent = () => {
     if (isSessionLocked) return;
-    setRoster((prev) =>
-      prev.map((s) => {
-        if (s.approvedLeave?.status === "APPROVED") return s;
-        return { ...s, status: "PRESENT" };
-      })
-    );
+    const nextOverrides: Record<string, AttendanceStatus> = {};
+    for (const s of roster) {
+      if (s.approvedLeave?.status !== "APPROVED") {
+        nextOverrides[s.studentId] = "PRESENT";
+      }
+    }
+    setRosterOverrides((prev) => ({
+      ...prev,
+      [sessionKey]: {
+        ...(prev[sessionKey] || {}),
+        ...nextOverrides,
+      },
+    }));
   };
 
   // Handle Class Switch
   const handleClassChange = (newClassId: string) => {
-    setSelectedClassId(newClassId);
+    setUserClassId(newClassId);
     const matchingSec = effectiveSections.find((s) => s.classId === newClassId);
-    if (matchingSec) {
-      setSelectedSectionId(matchingSec.id);
-    } else {
-      setSelectedSectionId("");
-    }
+    setUserSectionId(matchingSec ? matchingSec.id : "");
   };
 
   // Submit Handler
@@ -245,17 +254,6 @@ export const ClassRegisterView: React.FC = () => {
       excused,
     };
   }, [roster]);
-
-  // Active labels
-  const activeClass =
-    effectiveClasses.find((c) => c.id === selectedClassId)?.name ||
-    (isLoadingFilters ? "Loading..." : "Select Class");
-  const activeSection =
-    effectiveSections.find((s) => s.id === selectedSectionId)?.name ||
-    "";
-  const activePeriod =
-    filterOptions.periods.find((p) => p.id === selectedPeriodId)?.name ||
-    "Daily General Attendance";
 
   const formattedDate = useMemo(() => {
     return new Date().toLocaleDateString("en-US", {
@@ -334,9 +332,9 @@ export const ClassRegisterView: React.FC = () => {
         selectedClassId={selectedClassId}
         onClassChange={handleClassChange}
         selectedSectionId={selectedSectionId}
-        onSectionChange={setSelectedSectionId}
+        onSectionChange={setUserSectionId}
         selectedPeriodId={selectedPeriodId}
-        onPeriodChange={setSelectedPeriodId}
+        onPeriodChange={setUserPeriodId}
         classes={effectiveClasses}
         availableSections={availableSections}
         periods={filterOptions.periods}
@@ -498,10 +496,7 @@ export const ClassRegisterView: React.FC = () => {
                             </div>
                             {hasApprovedLeave && (
                               <span className="inline-block mt-0.5 text-[10px] font-bold text-purple-700 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 px-2 py-0.5 rounded-full">
-                                {typeof student.approvedLeave?.type === "object"
-                                  ? (student.approvedLeave?.type as any)?.type || (student.approvedLeave?.type as any)?.name || "Leave"
-                                  : String(student.approvedLeave?.type || "Leave")}{" "}
-                                - APPROVED
+                                {formatLeaveTypeLabel(student.approvedLeave?.type)} - APPROVED
                               </span>
                             )}
                           </div>

@@ -14,6 +14,7 @@ import { AttendanceRingChart } from "./AttendanceRingChart";
 import { AttendanceCalendar } from "./AttendanceCalendar";
 import { LeaveRequestModal } from "./LeaveRequestModal";
 import { AttendanceHeader } from "./AttendanceHeader";
+import { formatLeaveTypeLabel } from "../utils/leave-format";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -40,9 +41,9 @@ export const StudentAttendancePortal: React.FC<StudentAttendancePortalProps> = (
 
   // Queries (omit dummy studentId so backend auto-resolves logged-in student)
   const queryParams = studentId ? { studentId } : undefined;
-  const { data: summaryData, isLoading: isLoadingSummary } = useAttendanceSummary(queryParams);
+  const { data: summaryData } = useAttendanceSummary(queryParams);
   const { data: subjectWiseData, isLoading: isLoadingSubjects } = useAttendanceSubjectWise(queryParams);
-  const { data: calendarData, isLoading: isLoadingCalendar, refetch: refetchCalendar } = useAttendanceCalendar({
+  const { data: calendarData, refetch: refetchCalendar } = useAttendanceCalendar({
     ...(studentId ? { studentId } : {}),
     month: currentMonth,
     year: currentYear,
@@ -330,16 +331,14 @@ export const StudentAttendancePortal: React.FC<StudentAttendancePortalProps> = (
                       </td>
                       <td className="py-3 px-3">
                         <span className="inline-block px-2 py-0.5 rounded bg-secondary text-[10px] font-medium text-secondary-foreground border border-border">
-                          {typeof lv.leaveType === "object"
-                            ? (lv.leaveType as any)?.type || (lv.leaveType as any)?.name || "Leave"
-                            : String(lv.leaveType || "Leave")}
+                          {formatLeaveTypeLabel(lv.leaveType)}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-foreground max-w-xs">
                         <div className="font-medium text-xs">{lv.reason}</div>
                         {lv.reviewNote && (
                           <div className="text-[11px] text-muted-foreground mt-0.5 italic">
-                            Reviewer note: "{lv.reviewNote}"
+                            Reviewer note: &quot;{lv.reviewNote}&quot;
                           </div>
                         )}
                       </td>

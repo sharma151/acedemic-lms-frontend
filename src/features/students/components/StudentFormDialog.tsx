@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { z } from "zod";
 
 import {
   Dialog,
@@ -86,14 +87,20 @@ export const StudentFormDialog = ({
         },
       };
 
-  const onSubmit = (data:any) => {
+  type StudentSubmitValues =
+    | z.infer<typeof createStudentSchema>
+    | z.infer<typeof updateStudentSchema>;
+
+  const onSubmit = (data: StudentSubmitValues) => {
     if (isEditing) {
       updateMutation.mutate(
-        { id: student!.id, data },
+        { id: student!.id, data: data as z.infer<typeof updateStudentSchema> },
         { onSuccess: () => onOpenChange(false) },
       );
     } else {
-      createMutation.mutate(data, { onSuccess: () => onOpenChange(false) });
+      createMutation.mutate(data as z.infer<typeof createStudentSchema>, {
+        onSuccess: () => onOpenChange(false),
+      });
     }
   };
 

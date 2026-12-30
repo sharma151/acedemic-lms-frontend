@@ -1,0 +1,16 @@
+{
+  "threshold": 3,
+  "minLines": 8,
+  "minTokens": 60,
+  "silent": true,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "src/components/ui/**",
+    "src/app/**",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}

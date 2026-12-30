@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCustomMutation } from "@/hooks/use-custom-mutation";
 import { Button } from "@/components/ui/button";
@@ -76,7 +76,10 @@ export function AddUserDialog({
     },
   });
 
-  const selectedRoleName = form.watch("roleName");
+  const selectedRoleName = useWatch({
+    control: form.control,
+    name: "roleName",
+  });
   const isParentRole = selectedRoleName?.trim().toLowerCase() === "parent";
 
   const mutation = useCustomMutation({

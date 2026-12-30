@@ -19,13 +19,27 @@ interface StatCardsProps {
   role: string;
 }
 
+interface SummaryMetricObject {
+  total?: number;
+  count?: number;
+  growthText?: string;
+  trend?: unknown;
+  trendDirection?: unknown;
+}
+
+function asMetricObject(value: unknown): SummaryMetricObject | undefined {
+  return value && typeof value === "object"
+    ? (value as SummaryMetricObject)
+    : undefined;
+}
+
 function formatNumber(num: number | string | undefined, fallback: string): string {
   if (num === undefined || num === null || num === "") return fallback;
   const n = Number(num);
   return isNaN(n) ? String(num) : n.toLocaleString();
 }
 
-function parseTrendDirection(val: any): "up" | "down" | "neutral" {
+function parseTrendDirection(val: unknown): "up" | "down" | "neutral" {
   if (val === "down" || val === "negative") return "down";
   if (val === "neutral" || val === "same") return "neutral";
   return "up";
@@ -34,7 +48,7 @@ function parseTrendDirection(val: any): "up" | "down" | "neutral" {
 export function StatCards({ role }: StatCardsProps) {
   const isSuperAdmin = role === Role.SUPER_ADMIN;
 
-  const { data: summaryData, isLoading: isLoadingSummary } = useDashboardSummary({
+  const { data: summaryData } = useDashboardSummary({
     compare: "month",
   });
 
@@ -43,14 +57,21 @@ export function StatCards({ role }: StatCardsProps) {
     { enabled: isSuperAdmin }
   );
 
+  const institutionsObj = asMetricObject(summaryData?.institutions);
+  const tenantsObj = asMetricObject(summaryData?.tenants);
+  const studentsObj = asMetricObject(summaryData?.students);
+  const facultyObj = asMetricObject(summaryData?.faculty);
+  const facultyAndStaffObj = asMetricObject(summaryData?.facultyAndStaff);
+  const staffObj = asMetricObject(summaryData?.staff);
+
   // 1. Institutions (Super Admin)
   const institutionsTotal =
     summaryData?.institutions_count ??
     summaryData?.tenants_count ??
-    (summaryData?.institutions as any)?.total ??
-    (summaryData?.institutions as any)?.count ??
-    (summaryData?.tenants as any)?.total ??
-    (summaryData?.tenants as any)?.count ??
+    institutionsObj?.total ??
+    institutionsObj?.count ??
+    tenantsObj?.total ??
+    tenantsObj?.count ??
     summaryData?.totalTenants ??
     summaryData?.totalInstitutions ??
     (typeof summaryData?.institutions === "number" ? summaryData.institutions : 248);
@@ -58,70 +79,70 @@ export function StatCards({ role }: StatCardsProps) {
   const institutionsGrowth =
     summaryData?.institution_average ||
     summaryData?.tenant_average ||
-    (summaryData?.institutions as any)?.growthText ||
-    (summaryData?.tenants as any)?.growthText ||
+    institutionsObj?.growthText ||
+    tenantsObj?.growthText ||
     "+12 this month";
 
   const institutionsTrend = parseTrendDirection(
     summaryData?.institution_trend ||
       summaryData?.tenant_trend ||
-      (summaryData?.institutions as any)?.trend ||
-      (summaryData?.institutions as any)?.trendDirection ||
-      (summaryData?.tenants as any)?.trend
+      institutionsObj?.trend ||
+      institutionsObj?.trendDirection ||
+      tenantsObj?.trend
   );
 
   // 2. Students
   const studentsTotal =
     summaryData?.students_count ??
-    (summaryData?.students as any)?.total ??
-    (summaryData?.students as any)?.count ??
+    studentsObj?.total ??
+    studentsObj?.count ??
     summaryData?.totalStudents ??
     (typeof summaryData?.students === "number" ? summaryData.students : 54320);
 
   const studentsGrowth =
     summaryData?.student_average ||
-    (summaryData?.students as any)?.growthText ||
+    studentsObj?.growthText ||
     "+3.8% vs last month";
 
   const studentsTrend = parseTrendDirection(
     summaryData?.student_average_trend ||
       summaryData?.Student_avergae_trend ||
-      (summaryData?.students as any)?.trend ||
-      (summaryData?.students as any)?.trendDirection
+      studentsObj?.trend ||
+      studentsObj?.trendDirection
   );
 
   // 3. Faculty & Staff
   const facultyTotal =
     summaryData?.facultyAndStaff_count ??
     summaryData?.faculty_count ??
-    (summaryData?.faculty as any)?.total ??
-    (summaryData?.facultyAndStaff as any)?.total ??
-    (summaryData?.staff as any)?.total ??
+    facultyObj?.total ??
+    facultyAndStaffObj?.total ??
+    staffObj?.total ??
     summaryData?.totalFaculty ??
     (typeof summaryData?.faculty === "number" ? summaryData.faculty : 3912);
 
   const facultyGrowth =
     summaryData?.facultyAndStaff_average ||
     summaryData?.faculty_average ||
-    (summaryData?.faculty as any)?.growthText ||
-    (summaryData?.facultyAndStaff as any)?.growthText ||
+    facultyObj?.growthText ||
+    facultyAndStaffObj?.growthText ||
     "+96 this term";
 
   const facultyTrend = parseTrendDirection(
     summaryData?.facultyAndStaff_trend ||
       summaryData?.faculty_trend ||
-      (summaryData?.faculty as any)?.trend ||
-      (summaryData?.facultyAndStaff as any)?.trend ||
-      (summaryData?.faculty as any)?.trendDirection
+      facultyObj?.trend ||
+      facultyAndStaffObj?.trend ||
+      facultyObj?.trendDirection
   );
 
   // 4. Pending Onboardings (Super Admin)
   const pendingTotal =
     summaryData?.pendingOnboarding_count ??
     pendingData?.metadata?.totalData ??
-    (summaryData?.pendingInstitutions as any)?.total ??
-    (summaryData?.pending as any)?.total ??
-    (summaryData?.pendingApprovals as any)?.total ??
+    asMetricObject(summaryData?.pendingInstitutions)?.total ??
+    asMetricObject(summaryData?.pending)?.total ??
+    asMetricObject(summaryData?.pendingApprovals)?.total ??
     0;
 
   // 5. Academic Year (Institution Admin)
@@ -137,8 +158,8 @@ export function StatCards({ role }: StatCardsProps) {
     {
       id: "institutions",
       title: "Active Institutions",
-      value: formatNumber(institutionsTotal, "248"),
-      trend: institutionsGrowth,
+      value: formatNumber(institutionsTotal as string | number | undefined, "248"),
+      trend: String(institutionsGrowth),
       trendDirection: institutionsTrend,
       icon: Building2,
       visible: isSuperAdmin,
@@ -147,8 +168,8 @@ export function StatCards({ role }: StatCardsProps) {
     {
       id: "students",
       title: "Enrolled Students",
-      value: formatNumber(studentsTotal, "54,320"),
-      trend: studentsGrowth,
+      value: formatNumber(studentsTotal as string | number | undefined, "54,320"),
+      trend: String(studentsGrowth),
       trendDirection: studentsTrend,
       icon: Users,
       visible: true,
@@ -157,8 +178,8 @@ export function StatCards({ role }: StatCardsProps) {
     {
       id: "faculty",
       title: "Faculty & Staff",
-      value: formatNumber(facultyTotal, "3,912"),
-      trend: facultyGrowth,
+      value: formatNumber(facultyTotal as string | number | undefined, "3,912"),
+      trend: String(facultyGrowth),
       trendDirection: facultyTrend,
       icon: GraduationCap,
       visible: true,

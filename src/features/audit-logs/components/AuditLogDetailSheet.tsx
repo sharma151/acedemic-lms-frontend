@@ -16,7 +16,7 @@ interface Props {
   onClose: () => void;
 }
 
-const JsonViewer = ({ data }: { data: any }) => {
+const JsonViewer = ({ data }: { data: unknown }) => {
   if (!data) return <div className="text-slate-500 italic">No data</div>;
   return (
     <pre className="bg-slate-950 text-slate-50 p-4 rounded-md overflow-x-auto text-xs">

@@ -15,8 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { DialogSubmitFooter } from "@/components/common/DialogSubmitFooter";
 import {
   Select,
   SelectContent,
@@ -87,7 +86,7 @@ export const AcademicYearDialog = ({
           onSubmit={onSubmit}
           options={{
             defaultValues: isEditing ? academicYear : defaultValues,
-            values: (isEditing ? academicYear : defaultValues) as any,
+            values: (isEditing ? academicYear : defaultValues) as AcademicYearFormData,
           }}
         >
           {(form) => (
@@ -180,22 +179,11 @@ export const AcademicYearDialog = ({
                 )}
               />
 
-              <div className="flex justify-end pt-4 space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isPending}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {isEditing ? "Save Changes" : "Create"}
-                </Button>
-              </div>
+              <DialogSubmitFooter
+                onCancel={() => onOpenChange(false)}
+                isPending={isPending}
+                submitLabel={isEditing ? "Save Changes" : "Create"}
+              />
             </div>
           )}
         </Form>

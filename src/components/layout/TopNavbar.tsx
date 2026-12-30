@@ -47,7 +47,7 @@ export function TopNavbar({ title = "Academic LMS" }: TopNavbarProps) {
     onSuccess: () => {
       clearSession();
       queryClient.clear();
-      window.location.href = "/login";
+      router.replace("/login");
     },
   });
 

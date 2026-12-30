@@ -28,7 +28,7 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
   const currentDate = formatDate(new Date(), "DEFAULT");
 
   // Determine user permissions and roles
-  const { isTeacher, isStudent, isSuperAdmin, hasPermission, badgeText, headerTitle } = useMemo(() => {
+  const { isTeacher, isStudent, isSuperAdmin, hasPermission, headerTitle } = useMemo(() => {
     const effectiveRole = meUser?.role || role || "";
     const rawRole = effectiveRole.toLowerCase();
     const teacher = rawRole.includes("teacher");
@@ -38,14 +38,6 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
 
     // Students and teachers do not have permission for the administrative dashboard APIs
     const allowed = (superAdmin || instAdmin) && !teacher && !student;
-
-    const badge = superAdmin
-      ? "SUPER ADMIN PORTAL"
-      : teacher
-      ? "TEACHER PORTAL"
-      : student
-      ? "STUDENT PORTAL"
-      : "CAMPUS PORTAL";
 
     const title = superAdmin
       ? "Executive Overview"
@@ -63,7 +55,6 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
       isSuperAdmin: superAdmin,
       isInstitutionAdmin: instAdmin,
       hasPermission: allowed,
-      badgeText: badge,
       headerTitle: title,
     };
   }, [meUser?.role, role]);
@@ -77,9 +68,6 @@ export function DashboardTemplate({ role = Role.SUPER_ADMIN }: { role?: string }
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading">
               {headerTitle}
             </h1>
-            <span className="inline-flex items-center rounded-xs bg-accent/60 px-2 py-0.5 text-xs font-mono font-medium text-primary border border-primary/20">
-              {badgeText}
-            </span>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Welcome back, <span className="font-semibold text-foreground">{userName}</span>.{" "}

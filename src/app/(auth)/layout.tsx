@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { ReactNode } from "react";
 
 export default async function AuthLayout({
@@ -6,23 +5,6 @@ export default async function AuthLayout({
 }: {
   children: ReactNode;
 }) {
-  // Use headers() and wrap in Promise.resolve() or await it per Next 15 guidelines.
-  // Although in Next.js 15, headers() is synchronous in some contexts, it's recommended to treat it as async or use standard methods.
-  const headersList = await headers();
-  const tenantSlug = headersList.get("x-tenant-slug");
-  const tenantDomain = headersList.get("x-tenant-domain");
-
-  // In a real app, you would fetch branding data server-side here based on the tenantSlug
-  // const branding = await fetchBranding(tenantSlug);
-
-  const branding = {
-    institutionName: tenantSlug
-      ? `${tenantSlug.toUpperCase()} LMS`
-      : "SuperAdmin Portal",
-    primaryColor: "hsl(var(--primary))",
-    logoUrl: "/placeholder-logo.png", // Fallback logo
-  };
-
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-8 bg-slate-50 dark:bg-slate-950">
       <div className="w-full max-w-md">{children}</div>

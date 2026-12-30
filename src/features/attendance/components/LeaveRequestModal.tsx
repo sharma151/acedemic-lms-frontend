@@ -27,7 +27,6 @@ import {
   LeaveRequestFormData,
 } from "../schemas/attendance.schema";
 import { useCreateLeaveRequest } from "../api";
-import { Plus } from "lucide-react";
 
 interface LeaveRequestModalProps {
   isOpen: boolean;

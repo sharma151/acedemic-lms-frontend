@@ -30,11 +30,37 @@ import {
 } from "@/features/auth/schemas/authSchemas";
 import { AxiosError } from "axios";
 
+const PASSWORD_FIELDS: Array<{
+  name: keyof ChangePasswordFormData;
+  label: string;
+  placeholder: string;
+}> = [
+  {
+    name: "currentPassword",
+    label: "Current Password",
+    placeholder: "Enter current password",
+  },
+  {
+    name: "newPassword",
+    label: "New Password",
+    placeholder: "Enter new password",
+  },
+  {
+    name: "confirmPassword",
+    label: "Confirm New Password",
+    placeholder: "Re-enter new password",
+  },
+];
+
 export function ChangePasswordDialog() {
   const [open, setOpen] = React.useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
-  const [showNewPassword, setShowNewPassword] = React.useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  const [visibility, setVisibility] = React.useState<
+    Record<keyof ChangePasswordFormData, boolean>
+  >({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
 
   const form = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
@@ -77,9 +103,11 @@ export function ChangePasswordDialog() {
     setOpen(isOpen);
     if (!isOpen) {
       form.reset();
-      setShowCurrentPassword(false);
-      setShowNewPassword(false);
-      setShowConfirmPassword(false);
+      setVisibility({
+        currentPassword: false,
+        newPassword: false,
+        confirmPassword: false,
+      });
     }
   };
 
@@ -111,107 +139,51 @@ export function ChangePasswordDialog() {
               </div>
             )}
 
-              <FormField
-                control={form.control}
-                name="currentPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Current Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showCurrentPassword ? "text" : "password"}
-                          placeholder="Enter current password"
-                          className="pr-10"
-                          {...field}
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                        >
-                          {showCurrentPassword ? (
-                            <EyeOff className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <Eye className="h-4 w-4 text-slate-500" />
-                          )}
-                        </Button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="newPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>New Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showNewPassword ? "text" : "password"}
-                          placeholder="Enter new password"
-                          className="pr-10"
-                          {...field}
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                          onClick={() => setShowNewPassword(!showNewPassword)}
-                        >
-                          {showNewPassword ? (
-                            <EyeOff className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <Eye className="h-4 w-4 text-slate-500" />
-                          )}
-                        </Button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirm New Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showConfirmPassword ? "text" : "password"}
-                          placeholder="Re-enter new password"
-                          className="pr-10"
-                          {...field}
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <Eye className="h-4 w-4 text-slate-500" />
-                          )}
-                        </Button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {PASSWORD_FIELDS.map((cfg) => {
+              const isVisible = visibility[cfg.name];
+              return (
+                <FormField
+                  key={cfg.name}
+                  control={form.control}
+                  name={cfg.name}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{cfg.label}</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Input
+                            type={isVisible ? "text" : "password"}
+                            placeholder={cfg.placeholder}
+                            className="pr-10"
+                            {...field}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={isVisible ? `Hide ${cfg.label}` : `Show ${cfg.label}`}
+                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                            onClick={() =>
+                              setVisibility((prev) => ({
+                                ...prev,
+                                [cfg.name]: !prev[cfg.name],
+                              }))
+                            }
+                          >
+                            {isVisible ? (
+                              <EyeOff className="h-4 w-4 text-muted-foreground" />
+                            ) : (
+                              <Eye className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </Button>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              );
+            })}
 
             <div className="flex justify-end pt-4 gap-2 border-t mt-6">
               <Button

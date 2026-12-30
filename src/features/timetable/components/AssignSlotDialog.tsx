@@ -1,6 +1,5 @@
 "use client";
 import { useMemo } from "react";
-import { DefaultValues } from "react-hook-form";
 import {
   Dialog,
   DialogContent,
@@ -29,10 +28,7 @@ import { useGetSubjectsByClass } from "@/features/academics/api/subjects";
 import { useCreateTimetableSlot, useUpdateTimetableSlot } from "../api/timetable";
 import { CreateSlotSchema, CreateSlotFormData } from "../schemas/timetable";
 import { TimetableSlot, Period, WorkingDay, TimetableConfiguration } from "../types";
-import { useSession } from "@/lib/session";
-import { useQuery } from "@tanstack/react-query";
-import { getTenantById } from "@/features/tenants/api/tenants";
-import { QUERY_KEYS } from "@/configs/querykey";
+import { useTenantTeachers } from "../hooks/use-tenant-teachers";
 
 interface AssignSlotDialogProps {
   open: boolean;
@@ -53,14 +49,7 @@ export const AssignSlotDialog = ({
   period,
   existingSlot,
 }: AssignSlotDialogProps) => {
-  const tenantId = useSession((s) => s.tenantId);
-  const { data: tenantResponse } = useQuery({
-    queryKey: [QUERY_KEYS.TENANT_DETAILS, tenantId],
-    queryFn: () => getTenantById(tenantId!),
-    enabled: !!tenantId,
-  });
-
-  const teachers = useMemo(() => tenantResponse?.data?.users?.teachers || [], [tenantResponse]);
+  const teachers = useTenantTeachers();
 
   const { data: subjectsResponse } = useGetSubjectsByClass(classId, { limit: 100 });
   const subjects = useMemo(() => subjectsResponse?.data || [], [subjectsResponse]);
@@ -78,14 +67,14 @@ export const AssignSlotDialog = ({
       timetableConfigurationId: configuration.id,
       classId,
       periodId: period.id,
-      day: (day.day || (day as any).code || day.label).charAt(0).toUpperCase() + (day.day || (day as any).code || day.label).slice(1).toLowerCase(),
+      day: (day.day || (day as { code?: string }).code || day.label).charAt(0).toUpperCase() + (day.day || (day as { code?: string }).code || day.label).slice(1).toLowerCase(),
       startTime: period.startTime,
       endTime: period.endTime,
       subjectId: existingSlot.subjectId || existingSlot.subject?.id || "",
       primaryTeacherId: existingSlot.primaryTeacherId || existingSlot.primaryTeacher?.id || (!existingSlot.teacher?.isSubstitute ? existingSlot.teacher?.id : null) || null,
       secondaryTeacherId: existingSlot.secondaryTeacherId || existingSlot.secondaryTeacher?.id || null,
       tag: existingSlot.tag || "Theory",
-      type: (existingSlot.type?.toLowerCase() || "period") as any,
+      type: (existingSlot.type?.toLowerCase() || "period") as CreateSlotFormData["type"],
       status: existingSlot.status?.toLowerCase() || "active",
       slot: existingSlot.slot || period.name,
       remark: existingSlot.remark || "",
@@ -99,7 +88,7 @@ export const AssignSlotDialog = ({
       startTime: period.startTime,
       endTime: period.endTime,
       subjectId: "",
-      type: "period" as any,
+      type: "period",
       status: "active",
       slot: period.name,
       tag: "Theory",
@@ -107,7 +96,9 @@ export const AssignSlotDialog = ({
 
   const onSubmit = (data: CreateSlotFormData) => {
     if (isEditing && existingSlot) {
-      const { timetableConfigurationId, periodId, ...updateData } = data;
+      const { timetableConfigurationId: _tcId, periodId: _pId, ...updateData } = data;
+      void _tcId;
+      void _pId;
       updateMutation.mutate({ id: existingSlot.id, data: updateData }, {
         onSuccess: () => onOpenChange(false)
       });

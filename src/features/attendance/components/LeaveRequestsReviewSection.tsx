@@ -10,8 +10,6 @@ import {
   FileText,
   ExternalLink,
   Calendar,
-  User,
-  Filter,
   Check,
   X,
   MessageSquare,
@@ -22,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { LeaveRequest, LeaveStatus } from "../types";
 import { useLeaveRequests } from "../api";
 import { ReviewLeaveRequestModal } from "./ReviewLeaveRequestModal";
+import { formatLeaveTypeLabel } from "../utils/leave-format";
 
 interface LeaveRequestsReviewSectionProps {
   userRole?: "Teacher" | "Admin";
@@ -30,7 +29,6 @@ interface LeaveRequestsReviewSectionProps {
 }
 
 export const LeaveRequestsReviewSection: React.FC<LeaveRequestsReviewSectionProps> = ({
-  userRole = "Admin",
 }) => {
   const [statusFilter, setStatusFilter] = useState<"ALL" | LeaveStatus>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -308,7 +306,7 @@ export const LeaveRequestsReviewSection: React.FC<LeaveRequestsReviewSectionProp
 
                 return (
                   <tr
-                    key={req.id || String(Math.random())}
+                    key={req.id || `${req.studentId}-${appliedDate}`}
                     className="hover:bg-muted/30 transition-colors"
                   >
                     {/* Student Info */}
@@ -344,9 +342,7 @@ export const LeaveRequestsReviewSection: React.FC<LeaveRequestsReviewSectionProp
                     <td className="py-3.5 px-4 max-w-xs">
                       <div className="space-y-1">
                         <span className="inline-block px-2 py-0.5 rounded bg-secondary text-[10px] font-semibold text-secondary-foreground border border-border">
-                          {typeof req.leaveType === "object"
-                            ? (req.leaveType as any)?.type || (req.leaveType as any)?.name || "Leave"
-                            : String(req.leaveType || "Leave")}
+                          {formatLeaveTypeLabel(req.leaveType)}
                         </span>
                         <p className="text-foreground text-xs line-clamp-2">
                           {req.reason}
@@ -354,7 +350,7 @@ export const LeaveRequestsReviewSection: React.FC<LeaveRequestsReviewSectionProp
                         {req.reviewNote && (
                           <div className="flex items-start gap-1 text-[11px] text-muted-foreground italic bg-muted/40 p-1.5 rounded border border-border/50">
                             <MessageSquare className="w-3 h-3 text-muted-foreground shrink-0 mt-0.5" />
-                            <span>Note: "{req.reviewNote}"</span>
+                            <span>Note: &quot;{req.reviewNote}&quot;</span>
                           </div>
                         )}
                         {req.documentUrl && (

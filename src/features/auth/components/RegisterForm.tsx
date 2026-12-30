@@ -23,6 +23,7 @@ export function RegisterForm() {
   });
 
   const onSubmit = async (data: RegisterFormData) => {
+    void data;
     setIsLoading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));

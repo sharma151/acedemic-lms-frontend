@@ -55,12 +55,18 @@ export const ClassesTab = () => {
       limit: pageSize,
     });
 
-  const classes: ClassSection[] = classResponse?.data || [];
+  const classes = useMemo<ClassSection[]>(
+    () => classResponse?.data || [],
+    [classResponse],
+  );
   const metadata = classResponse?.metadata;
 
   const { data: yearsResponse, isLoading: isLoadingYears } =
     useGetAcademicYears();
-  const years = yearsResponse?.data || [];
+  const years = useMemo(
+    () => yearsResponse?.data || [],
+    [yearsResponse],
+  );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassSection | null>(null);

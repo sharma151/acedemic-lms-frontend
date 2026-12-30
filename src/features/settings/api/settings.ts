@@ -31,7 +31,7 @@ export const useGetSettings = () => {
 };
 
 export const useUpdateSettings = () => {
-  return useCustomMutation<SettingsFormData, any>({
+  return useCustomMutation<SettingsFormData, unknown>({
     queryKey: [[QUERY_KEYS.SETTINGS]],
     service: updateSettings,
     successMessage: "Settings updated successfully",

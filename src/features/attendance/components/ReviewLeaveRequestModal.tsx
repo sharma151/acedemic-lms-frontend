@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,12 +19,12 @@ import {
   User,
   FileText,
   ExternalLink,
-  Clock,
   Sparkles,
 } from "lucide-react";
 import { LeaveRequest } from "../types";
 import { useReviewLeaveRequest } from "../api";
 import { cn } from "@/lib/utils";
+import { formatLeaveTypeLabel } from "../utils/leave-format";
 
 interface ReviewLeaveRequestModalProps {
   isOpen: boolean;
@@ -41,26 +41,38 @@ export const ReviewLeaveRequestModal: React.FC<ReviewLeaveRequestModalProps> = (
   initialStatus,
   onSuccess,
 }) => {
-  const [status, setStatus] = useState<"APPROVED" | "REJECTED">("APPROVED");
-  const [reviewNote, setReviewNote] = useState<string>("");
+  if (!leaveRequest) return null;
 
-  // Sync state whenever dialog opens or leaveRequest changes
-  useEffect(() => {
-    if (isOpen && leaveRequest) {
-      const targetStatus =
-        initialStatus ||
-        (leaveRequest.status === "REJECTED" ? "REJECTED" : "APPROVED");
-      setStatus(targetStatus);
+  return (
+    <ReviewLeaveRequestModalInner
+      key={`${leaveRequest.id}-${initialStatus ?? "default"}-${isOpen ? "open" : "closed"}`}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      leaveRequest={leaveRequest}
+      initialStatus={initialStatus}
+      onSuccess={onSuccess}
+    />
+  );
+};
 
-      if (leaveRequest.reviewNote) {
-        setReviewNote(leaveRequest.reviewNote);
-      } else if (targetStatus === "APPROVED") {
-        setReviewNote("Approved. Take care and safe travels.");
-      } else {
-        setReviewNote("");
-      }
-    }
-  }, [isOpen, leaveRequest, initialStatus]);
+const ReviewLeaveRequestModalInner: React.FC<
+  Omit<ReviewLeaveRequestModalProps, "leaveRequest"> & {
+    leaveRequest: LeaveRequest;
+  }
+> = ({ isOpen, onOpenChange, leaveRequest, initialStatus, onSuccess }) => {
+  const defaultTargetStatus: "APPROVED" | "REJECTED" =
+    initialStatus ||
+    (leaveRequest.status === "REJECTED" ? "REJECTED" : "APPROVED");
+  const defaultNote =
+    leaveRequest.reviewNote ||
+    (defaultTargetStatus === "APPROVED"
+      ? "Approved. Take care and safe travels."
+      : "");
+
+  const [status, setStatus] = useState<"APPROVED" | "REJECTED">(
+    defaultTargetStatus,
+  );
+  const [reviewNote, setReviewNote] = useState<string>(defaultNote);
 
   const reviewMutation = useReviewLeaveRequest({
     onSuccess: () => {
@@ -158,9 +170,7 @@ export const ReviewLeaveRequestModal: React.FC<ReviewLeaveRequestModalProps> = (
               </div>
 
               <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
-                {typeof leaveRequest.leaveType === "object"
-                  ? (leaveRequest.leaveType as any)?.type || (leaveRequest.leaveType as any)?.name || "General Leave"
-                  : String(leaveRequest.leaveType || "General Leave")}
+                {formatLeaveTypeLabel(leaveRequest.leaveType, "General Leave")}
               </span>
             </div>
 
@@ -185,7 +195,7 @@ export const ReviewLeaveRequestModal: React.FC<ReviewLeaveRequestModalProps> = (
                   Reason for leave:
                 </span>
                 <p className="italic text-foreground/90 whitespace-pre-wrap">
-                  "{leaveRequest.reason || "No detailed reason provided."}"
+                  &quot;{leaveRequest.reason || "No detailed reason provided."}&quot;
                 </p>
               </div>
 
